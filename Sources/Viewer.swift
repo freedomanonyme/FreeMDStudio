@@ -16,7 +16,7 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
     private(set) var mode: ViewMode
     private var modeControl: NSSegmentedControl?
     var onClose: ((Viewer) -> Void)?
-    private static let handlers = ["link", "edited"]
+    private static let handlers = ["link", "edited", "saveImage"]
 
     var isDirty: Bool { text != savedText }
 
@@ -238,7 +238,7 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
         applyAppearance()
         updateThemeIcon()
         guard loaded else { return }
-        web.evaluateJavaScript("setSidebar(\(Settings.sidebar)); setTheme('\(Settings.theme.rawValue)'); setWidth('\(Settings.width.rawValue)')")
+        web.evaluateJavaScript("setSidebar(\(Settings.sidebar)); setTheme('\(Settings.theme.rawValue)'); setWidth('\(Settings.width.rawValue)'); setLineNumbers(\(Settings.lineNumbers))")
     }
 
     // MARK: Page
@@ -301,8 +301,38 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
             if let t = message.body as? String { text = t; scheduleAutosave() }
         case "link":
             if let href = message.body as? String { follow(href) }
+        case "saveImage":
+            if let m = message.body as? [String: Any], let b64 = m["data"] as? String,
+               let data = Data(base64Encoded: b64) {
+                saveImage(data, ext: m["ext"] as? String ?? "png", at: m["pos"] as? Int ?? 0)
+            }
         default: break
         }
+    }
+
+    /// Pasted or dropped images go to an "images" folder next to the document.
+    private func saveImage(_ data: Data, ext: String, at pos: Int) {
+        guard let u = url else {
+            let a = NSAlert()
+            a.messageText = L("Save the document first.", "Enregistrez d'abord le document.")
+            a.informativeText = L("Images are stored in a folder next to the document.", "Les images sont rangées dans un dossier à côté du document.")
+            a.beginSheetModal(for: window)
+            return
+        }
+        let folder = u.deletingLastPathComponent().appendingPathComponent("images")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let base = u.deletingPathExtension().lastPathComponent
+            .replacingOccurrences(of: "[^A-Za-z0-9_-]+", with: "-", options: .regularExpression)
+        let stamp = DateFormatter()
+        stamp.dateFormat = "yyyyMMdd-HHmmss"
+        var name = "\(base)-\(stamp.string(from: Date())).\(ext)", n = 2
+        while FileManager.default.fileExists(atPath: folder.appendingPathComponent(name).path) {
+            name = "\(base)-\(stamp.string(from: Date()))-\(n).\(ext)"; n += 1
+        }
+        do { try data.write(to: folder.appendingPathComponent(name)) } catch {
+            NSAlert(error: error).beginSheetModal(for: window); return
+        }
+        web.evaluateJavaScript("FMVEditor.insertAt(\(pos), \(jsString("![](images/\(name))")))")
     }
 
     private func follow(_ href: String) {

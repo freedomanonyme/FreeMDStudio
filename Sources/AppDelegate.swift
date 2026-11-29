@@ -127,6 +127,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         welcomeWindow?.refresh()
     }
 
+    private var lineItem: NSMenuItem?
+    private func lineNumbersItem() -> NSMenuItem {
+        let it = NSMenuItem(title: L("Show Line Numbers", "Numéros de ligne"), action: #selector(toggleLineNumbers(_:)), keyEquivalent: "")
+        it.target = self
+        lineItem = it
+        return it
+    }
+    @objc func toggleLineNumbers(_ sender: Any?) {
+        Settings.lineNumbers.toggle()
+        broadcast { $0.applySettings() }
+    }
+
     @objc func setThemeFromMenu(_ sender: NSMenuItem) {
         Settings.theme = Theme.allCases[sender.tag]
         broadcast { $0.applySettings() }
@@ -150,6 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for (i, item) in themeItems.enumerated() { item.state = Theme.allCases[i] == Settings.theme ? .on : .off }
         for (i, item) in widthItems.enumerated() { item.state = ReadingWidth.allCases[i] == Settings.width ? .on : .off }
         tocItem?.state = Settings.sidebar ? .on : .off
+        lineItem?.state = Settings.lineNumbers ? .on : .off
         let mode = activeViewer?.mode
         for (i, it) in modeItems.enumerated() { it.state = ViewMode.allCases[i] == mode ? .on : .off }
         unblockItem?.state = Unblock.isEnabled ? .on : .off
@@ -235,7 +248,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         ]
         menu(L("View", "Présentation"), modeItems + [
             item(L("Read ↔ Edit", "Lire ↔ Modifier"), #selector(Viewer.toggleEditing(_:)), "e"),
-            .separator(), toc,
+            .separator(), toc, lineNumbersItem(),
             item(L("Light / Dark", "Clair / sombre"), #selector(Viewer.toggleLightDark(_:)), "d", [.command, .shift]),
             .separator(), themeHolder, widthHolder, .separator(),
             item(L("Zoom In", "Agrandir"), #selector(Viewer.zoomIn(_:)), "+"),

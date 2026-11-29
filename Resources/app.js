@@ -4,7 +4,8 @@ const post = (name, value) => window.webkit.messageHandlers[name].postMessage(va
 const $ = (id) => document.getElementById(id);
 const preview = $("preview"), doc = $("doc"), side = $("side");
 let strings = { find: "Find", none: "No results", of: "of", copy: "Copy", copied: "Copied", words: "words", min: "min read" };
-let source = "", mode = "read", editorReady = false;
+let source = "", mode = "read", editorReady = false, lineNumbers = false;
+let blockStarts = [];   // source line of each rendered top-level block, for scroll sync
 
 // ---- Settings from the app ----
 function setStrings(s) {
@@ -23,6 +24,7 @@ function setTheme(name) {
   else document.documentElement.setAttribute("data-theme", name);
 }
 function setWidth(name) { document.documentElement.setAttribute("data-width", name); }
+function setLineNumbers(on) { lineNumbers = on; if (editorReady) FMVEditor.setLineNumbers(on); }
 function setMode(m) {
   mode = m;
   document.body.className = document.body.className.replace(/mode-\w+/, "mode-" + m);
@@ -66,7 +68,10 @@ function slug(text, used) {
 
 function renderPreview(keepScroll) {
   const y = keepScroll ? preview.scrollTop : 0;
-  doc.innerHTML = FMVRender.toHTML(wikiLinks(stripFrontMatter(source)));
+  const body = stripFrontMatter(source);
+  const offset = source.slice(0, source.length - body.length).split("\n").length - 1;
+  doc.innerHTML = FMVRender.toHTML(wikiLinks(body));
+  blockStarts = FMVRender.blockLines(body).map((n) => n + offset);
   doc.querySelectorAll('li > input[type="checkbox"]').forEach((box, i) => {
     box.disabled = false;
     const li = box.parentElement;
@@ -88,7 +93,7 @@ function renderPreview(keepScroll) {
     side.appendChild(a);
   });
   preview.scrollTop = y;
-  FMVRender.decorate(doc, strings.copy, strings.copied);
+  FMVRender.decorate(doc, strings.copy, strings.copied).then(syncPreview);   // diagrams change heights
   if ($("find").classList.contains("open") && $("findInput").value) search($("findInput").value, false);
   updateStats();
   spy();
@@ -120,14 +125,29 @@ function ensureEditor() {
     source = text;
     post("edited", text);
     clearTimeout(renderTimer);
-    renderTimer = setTimeout(() => renderPreview(true), 180);
-  });
-  FMVEditor.onScroll(() => {
-    if (mode !== "split") return;
+    renderTimer = setTimeout(() => { renderPreview(true); syncPreview(); }, 180);
+  }, lineNumbers, (data, ext, pos) => post("saveImage", { data, ext, pos }));
+  FMVEditor.onScroll(syncPreview);
+  editorReady = true;
+}
+
+// Side by side: keep the preview on the block the editor shows at its top.
+function syncPreview() {
+  if (mode !== "split" || !editorReady) return;
+  const blocks = [...doc.children].filter((el) => !el.classList.contains("footnotes"));
+  if (!blocks.length || blocks.length < blockStarts.length) {
     const r = FMVEditor.scrollRatio();
     preview.scrollTop = r * (preview.scrollHeight - preview.clientHeight);
-  });
-  editorReady = true;
+    return;
+  }
+  const t = FMVEditor.topLine();
+  let i = 0;
+  while (i + 1 < blockStarts.length && blockStarts[i + 1] <= t) i++;
+  const top = (el) => el.getBoundingClientRect().top - preview.getBoundingClientRect().top + preview.scrollTop;
+  const start = blockStarts[i], end = blockStarts[i + 1] ?? (start + 1);
+  const y0 = top(blocks[i]), y1 = blocks[i + 1] ? top(blocks[i + 1]) : y0 + blocks[i].offsetHeight;
+  const frac = Math.max(0, Math.min(1, (t - start) / Math.max(1, end - start)));
+  preview.scrollTop = y0 + frac * (y1 - y0) - 24;
 }
 
 // A task checkbox flips "[ ]" ↔ "[x]" on the n-th task line (code blocks excluded).

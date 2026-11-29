@@ -1,6 +1,6 @@
 // Source editor for FreeMDStudio, built on CodeMirror 6.
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from "@codemirror/view";
-import { EditorState } from "@codemirror/state";
+import { EditorState, Compartment } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { syntaxHighlighting, defaultHighlightStyle, HighlightStyle } from "@codemirror/language";
@@ -8,22 +8,23 @@ import { search, searchKeymap, openSearchPanel, highlightSelectionMatches } from
 import { tags as t } from "@lezer/highlight";
 
 const mdStyle = HighlightStyle.define([
-  { tag: t.heading1, fontWeight: "700", fontSize: "1.3em" },
-  { tag: t.heading2, fontWeight: "700", fontSize: "1.15em" },
+  { tag: t.heading1, fontWeight: "700", fontSize: "1.6em" },
+  { tag: t.heading2, fontWeight: "700", fontSize: "1.3em" },
   { tag: [t.heading3, t.heading4, t.heading5, t.heading6], fontWeight: "700" },
   { tag: t.strong, fontWeight: "700" },
   { tag: t.emphasis, fontStyle: "italic" },
   { tag: t.strikethrough, textDecoration: "line-through" },
   { tag: [t.link, t.url], color: "var(--link)" },
   { tag: [t.monospace], fontFamily: "ui-monospace, SF Mono, Menlo, monospace", color: "var(--code-fg)" },
-  { tag: [t.processingInstruction, t.meta, t.contentSeparator], color: "var(--muted)" },
+  { tag: [t.processingInstruction, t.meta, t.contentSeparator], color: "var(--muted)", opacity: ".6", fontWeight: "400" },
   { tag: t.quote, color: "var(--muted)", fontStyle: "italic" },
 ]);
 
 const theme = EditorView.theme({
-  "&": { height: "100%", fontSize: "15px", backgroundColor: "var(--bg)", color: "var(--fg)" },
-  ".cm-scroller": { fontFamily: "ui-monospace, SF Mono, Menlo, monospace", lineHeight: "1.6" },
-  ".cm-content": { padding: "28px 0 120px", maxWidth: "var(--width)", margin: "0 auto", caretColor: "var(--accent)" },
+  "&": { height: "100%", fontSize: "16.5px", backgroundColor: "var(--bg)", color: "var(--fg)" },
+  ".cm-scroller": { fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif", lineHeight: "1.7" },
+  ".cm-content": { padding: "28px 24px 40vh", maxWidth: "var(--width)", margin: "0 auto", caretColor: "var(--accent)" },
+  ".cm-line": { padding: "0" },
   ".cm-gutters": { backgroundColor: "var(--bg)", color: "var(--muted)", border: "none" },
   ".cm-activeLine": { backgroundColor: "var(--active-line)" },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: "var(--selection) !important" },
@@ -34,6 +35,51 @@ const theme = EditorView.theme({
 });
 
 let view = null;
+const gutter = new Compartment();
+let hooks = { saveImage: null };
+
+function isURL(s) { return /^(https?:\/\/|mailto:)[^\s]+$/i.test(s.trim()); }
+
+function readImage(file) {
+  return new Promise((resolve) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1]);
+    r.readAsDataURL(file);
+  });
+}
+
+async function handleImages(files, pos) {
+  for (const f of files) {
+    if (!f.type.startsWith("image/") || !hooks.saveImage) continue;
+    const ext = (f.type.split("/")[1] || "png").replace("jpeg", "jpg").replace("svg+xml", "svg");
+    hooks.saveImage(await readImage(f), ext, pos);
+  }
+}
+
+// Paste a URL over selected text → link; paste or drop an image → saved next to the document.
+const smartPaste = EditorView.domEventHandlers({
+  paste(e, v) {
+    const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith("image/"));
+    if (files.length) { e.preventDefault(); handleImages(files, v.state.selection.main.head); return true; }
+    const text = e.clipboardData?.getData("text/plain") || "";
+    const r = v.state.selection.main;
+    if (!r.empty && isURL(text)) {
+      e.preventDefault();
+      const label = v.state.sliceDoc(r.from, r.to);
+      v.dispatch({ changes: { from: r.from, to: r.to, insert: `[${label}](${text.trim()})` } });
+      return true;
+    }
+    return false;
+  },
+  drop(e, v) {
+    const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith("image/"));
+    if (!files.length) return false;
+    e.preventDefault();
+    const pos = v.posAtCoords({ x: e.clientX, y: e.clientY }) ?? v.state.selection.main.head;
+    handleImages(files, pos);
+    return true;
+  },
+});
 
 // ---- Formatting commands (used by the format bar and the Format menu) ----
 function wrap(before, after, placeholder) {
@@ -121,13 +167,14 @@ const commands = {
   rule: () => insertBlock("---"),
 };
 window.FMVEditor = {
-  create(parent, doc, onChange) {
+  create(parent, doc, onChange, showLineNumbers = false, saveImage = null) {
+    hooks.saveImage = saveImage;
     view = new EditorView({
       parent,
       state: EditorState.create({
         doc,
         extensions: [
-          lineNumbers(), history(), drawSelection(), highlightActiveLine(), highlightSelectionMatches(),
+          gutter.of(showLineNumbers ? lineNumbers() : []), history(), smartPaste, drawSelection(), highlightActiveLine(), highlightSelectionMatches(),
           EditorView.lineWrapping, markdown(), search({ top: true }),
           syntaxHighlighting(mdStyle), syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
@@ -149,6 +196,23 @@ window.FMVEditor = {
     view.dispatch({ changes: { from: line.from, to: line.to, insert: text } });
   },
   focus() { view && view.focus(); },
+  cursorToLineEnd(n) {
+    const line = view.state.doc.line(n);
+    view.dispatch({ selection: { anchor: line.to } }); view.focus();
+  },
+  select(from, to) { view.dispatch({ selection: { anchor: from, head: to } }); view.focus(); },
+  setLineNumbers(on) { view && view.dispatch({ effects: gutter.reconfigure(on ? lineNumbers() : []) }); },
+  insertAt(pos, text) {
+    const at = Math.min(pos, view.state.doc.length);
+    view.dispatch({ changes: { from: at, insert: text }, selection: { anchor: at + text.length } });
+    view.focus();
+  },
+  topLine() {
+    const block = view.lineBlockAtHeight(view.scrollDOM.scrollTop);
+    const line = view.state.doc.lineAt(block.from).number;
+    const frac = block.height ? (view.scrollDOM.scrollTop - block.top) / block.height : 0;
+    return line + Math.max(0, Math.min(1, frac));
+  },
   format(name) { if (view && commands[name]) { commands[name](); view.focus(); } },
   scrollToLine(n) {
     if (!view) return;

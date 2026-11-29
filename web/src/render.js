@@ -67,6 +67,16 @@ async function renderMermaid(root) {
 
 window.FMVRender = {
   toHTML(md) { return marked.parse(md); },
+  // 1-based start line of each top-level block that produces an element (blank lines excluded).
+  blockLines(md) {
+    const out = [];
+    let line = 1;
+    for (const tok of marked.lexer(md)) {
+      if (tok.type !== "space" && tok.type !== "def") out.push(line);
+      line += (tok.raw.match(/\n/g) || []).length;
+    }
+    return out;
+  },
   async decorate(root, copyLabel, copiedLabel) {
     root.querySelectorAll(".code-block button.copy").forEach((b) => {
       b.textContent = copyLabel;

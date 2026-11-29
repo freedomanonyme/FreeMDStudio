@@ -28,7 +28,10 @@ Good Markdown apps cost money, and free ones show ads. FreeMDStudio reads and ed
 - Three modes: **Read** (⌘1), **Side by Side** (⌘2) and **Edit** (⌘3); ⌘E switches between reading and editing.
 - A **format bar** and a **Format** menu — headings, bold, italic, lists, checklists, links, images, tables, code — so you don't need to know Markdown by heart (⌘B, ⌘I, ⌘K…).
 - The table of contents works in every mode and jumps to the right line in the editor.
-- A real Markdown editor (CodeMirror) with syntax colouring, undo, search and replace.
+- A **writing-friendly editor**: normal font, Markdown symbols dimmed, line numbers optional; undo, search and replace.
+- **Smart lists**: Return continues a list, a numbering or a checklist; Return on an empty item ends it; Tab / Shift-Tab indent.
+- **Smart paste**: paste a web address over selected text to make a link; paste or drop an image and it's saved in an `images` folder next to your file.
+- Side by Side keeps the preview on the paragraph you're editing.
 - **Autosave**, like Notes. New documents (⌘N), Save As, Open Recent.
 - Tick a checkbox in the preview and the file is updated.
 

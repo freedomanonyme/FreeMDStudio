@@ -56,12 +56,22 @@ enum Updater {
         let a = NSAlert()
         a.icon = NSApp.applicationIconImage
         a.messageText = L("\(appName) \(r.version) is available.", "\(appName) \(r.version) est disponible.")
-        let notes = r.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        let notes = plain(r.notes)
         a.informativeText = L("You have version \(currentVersion).", "Vous avez la version \(currentVersion).")
             + (notes.isEmpty ? "" : "\n\n" + String(notes.prefix(600)))
         a.addButton(withTitle: L("Install and Relaunch", "Installer et relancer"))
         a.addButton(withTitle: L("Later", "Plus tard"))
         if a.runModal() == .alertFirstButtonReturn { install(r) }
+    }
+
+    /// Release notes are Markdown; the alert shows plain text.
+    static func plain(_ md: String) -> String {
+        var s = md.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "__", with: "")
+            .replacingOccurrences(of: "`", with: "")
+        s = s.replacingOccurrences(of: #"\[([^\]]+)\]\([^)]+\)"#, with: "$1", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"(?m)^\s*[-*+]\s+"#, with: "• ", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"(?m)^#{1,6}\s+"#, with: "", options: .regularExpression)
+        return s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func install(_ r: Release) {

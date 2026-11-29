@@ -45,11 +45,15 @@ enum ViewMode: String, CaseIterable {
 enum Settings {
     private static let d = UserDefaults.standard
     static func registerDefaults() {
-        d.register(defaults: ["sidebar": true, "theme": Theme.auto.rawValue, "width": ReadingWidth.medium.rawValue])
+        d.register(defaults: ["lineNumbers": false, "sidebar": true, "theme": Theme.auto.rawValue, "width": ReadingWidth.medium.rawValue])
     }
     static var sidebar: Bool {
         get { d.bool(forKey: "sidebar") }
         set { d.set(newValue, forKey: "sidebar") }
+    }
+    static var lineNumbers: Bool {
+        get { d.bool(forKey: "lineNumbers") }
+        set { d.set(newValue, forKey: "lineNumbers") }
     }
     static var theme: Theme {
         get { Theme(rawValue: d.string(forKey: "theme") ?? "") ?? .auto }
