@@ -37,6 +37,7 @@ function setMode(m) {
   document.body.className = document.body.className.replace(/mode-\w+/, "mode-" + m);
   if (m !== "read") {
     ensureEditor();
+    FMVEditor.setLivePreview(m === "edit");   // Edit: write in the formatted text; Side by Side: raw Markdown
     FMVEditor.focus();
   }
 }
@@ -219,6 +220,18 @@ document.addEventListener("click", (e) => {
   }
   post("link", href);
 });
+
+// Double-click in the preview: edit that spot (Read switches to Edit; Side by Side moves the cursor).
+doc.addEventListener("dblclick", (e) => {
+  if (e.target.closest("a, input, .copy")) return;
+  const blocks = [...doc.children].filter((el) => !el.classList.contains("footnotes"));
+  const block = e.target.closest("#doc > *");
+  const i = blocks.indexOf(block);
+  if (i < 0 || !blockStarts[i]) return;
+  if (mode === "read") post("editAt", blockStarts[i]);
+  else { FMVEditor.scrollToLine(blockStarts[i]); }
+});
+function editAt(line) { ensureEditor(); FMVEditor.scrollToLine(line); }
 
 // ---- Find (reading view); the editor has its own search panel ----
 const findBar = $("find"), findInput = $("findInput"), findCount = $("findCount");

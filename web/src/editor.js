@@ -1,5 +1,5 @@
 // Source editor for FreeMDStudio, built on CodeMirror 6.
-import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, Decoration, ViewPlugin } from "@codemirror/view";
+import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, Decoration, ViewPlugin, WidgetType } from "@codemirror/view";
 import { EditorState, Compartment } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
@@ -26,6 +26,10 @@ const theme = EditorView.theme({
   ".cm-content": { padding: "28px 24px 40vh", maxWidth: "var(--width)", margin: "0 auto", caretColor: "var(--accent)" },
   ".cm-line": { padding: "0" },
   ".cm-rule": { background: "linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat", color: "transparent" },
+  ".cm-task-box": { margin: "0 .5em 0 0", transform: "translateY(2px) scale(1.15)", accentColor: "var(--accent)", cursor: "pointer" },
+  ".cm-task-done": { color: "var(--muted)" },
+  ".cm-bullet": { color: "var(--muted)", padding: "0 .35em 0 .1em" },
+  ".cm-quote-line": { borderLeft: "3px solid var(--line)", paddingLeft: "1em !important", color: "var(--muted)" },
   ".cm-rule span": { color: "transparent !important" },
   ".cm-rule.cm-activeLine span": { color: "var(--muted) !important" },
   ".cm-gutters": { backgroundColor: "var(--bg)", color: "var(--muted)", border: "none" },
@@ -55,6 +59,85 @@ const rules = ViewPlugin.fromClass(class {
   update(u) { if (u.docChanged || u.viewportChanged) this.decorations = ruleDecorations(u.view); }
 }, { decorations: (p) => p.decorations });
 
+class CheckboxWidget extends WidgetType {
+  constructor(checked, from) { super(); this.checked = checked; this.from = from; }
+  eq(o) { return o.checked === this.checked && o.from === this.from; }
+  toDOM(v) {
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = this.checked;
+    box.className = "cm-task-box";
+    box.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      v.dispatch({ changes: { from: this.from, to: this.from + 3, insert: this.checked ? "[ ]" : "[x]" } });
+    });
+    return box;
+  }
+  ignoreEvent() { return false; }
+}
+class BulletWidget extends WidgetType {
+  eq() { return true; }
+  toDOM() { const s = document.createElement("span"); s.className = "cm-bullet"; s.textContent = "•"; return s; }
+}
+const hide = Decoration.replace({});
+const quoteLine = Decoration.line({ class: "cm-quote-line" });
+const taskDoneLine = Decoration.line({ class: "cm-task-done" });
+
+function livePreviewDecorations(v) {
+  const { state } = v;
+  const active = new Set();
+  for (const r of state.selection.ranges) {
+    const a = state.doc.lineAt(r.from).number, b = state.doc.lineAt(r.to).number;
+    for (let n = a; n <= b; n++) active.add(n);
+  }
+  const isActive = (pos) => active.has(state.doc.lineAt(pos).number);
+  const marks = [];
+  for (const { from, to } of v.visibleRanges) {
+    syntaxTree(state).iterate({ from, to, enter: (n) => {
+      const name = n.name;
+      if (name === "Image" || name === "FencedCode" || name === "Table" || name === "HTMLBlock") return false;
+      if (isActive(n.from)) return;
+      const after = state.sliceDoc(n.to, n.to + 1);
+      switch (name) {
+        case "HeaderMark":
+          if (n.node.parent && n.node.parent.name.startsWith("ATXHeading")) marks.push(hide.range(n.from, after === " " ? n.to + 1 : n.to));
+          break;
+        case "EmphasisMark": case "StrikethroughMark": case "LinkMark":
+          marks.push(hide.range(n.from, n.to)); break;
+        case "CodeMark":
+          if (n.node.parent && n.node.parent.name === "InlineCode") marks.push(hide.range(n.from, n.to));
+          break;
+        case "URL": case "LinkTitle":
+          if (n.node.parent && n.node.parent.name === "Link") marks.push(hide.range(n.from, n.to));
+          break;
+        case "QuoteMark":
+          marks.push(hide.range(n.from, after === " " ? n.to + 1 : n.to));
+          marks.push(quoteLine.range(state.doc.lineAt(n.from).from));
+          break;
+        case "ListMark": {
+          const item = n.node.parent;
+          if (item && item.getChild("Task")) marks.push(hide.range(n.from, after === " " ? n.to + 1 : n.to));
+          else if (item && item.parent && item.parent.name === "BulletList")
+            marks.push(Decoration.replace({ widget: new BulletWidget() }).range(n.from, n.to));
+          break;
+        }
+        case "TaskMarker": {
+          const checked = /x/i.test(state.sliceDoc(n.from, n.to));
+          marks.push(Decoration.replace({ widget: new CheckboxWidget(checked, n.from) }).range(n.from, n.to));
+          if (checked) marks.push(taskDoneLine.range(state.doc.lineAt(n.from).from));
+          break;
+        }
+      }
+    } });
+  }
+  return Decoration.set(marks, true);
+}
+const livePreview = ViewPlugin.fromClass(class {
+  constructor(v) { this.decorations = livePreviewDecorations(v); }
+  update(u) { if (u.docChanged || u.viewportChanged || u.selectionSet) this.decorations = livePreviewDecorations(u.view); }
+}, { decorations: (p) => p.decorations });
+const live = new Compartment();
+
 const gutter = new Compartment();
 let hooks = { saveImage: null, onFormats: null, onCursor: null };
 
@@ -72,8 +155,16 @@ function activeFormats(state) {
     for (let node = syntaxTree(state).resolveInner(pos, side); node; node = node.parent) {
       if (NODE_FORMAT[node.name]) found.add(NODE_FORMAT[node.name]);
       if (node.name === "BulletList") found.add("bullet");
+      if (node.name === "ListItem" && node.getChild("Task")) found.add("task");
+      if (node.name === "HorizontalRule") found.add("rule");
     }
   }
+  // The cursor's line decides for line-level formats (a click at the start of "- [ ] x" is still a task).
+  const line = state.doc.lineAt(pos);
+  syntaxTree(state).iterate({ from: line.from, to: line.to, enter: (n) => {
+    if (n.name === "Task") found.add("task");
+    if (n.name === "HorizontalRule") found.add("rule");
+  } });
   if (found.has("task")) found.delete("bullet");
   return [...found];
 }
@@ -228,7 +319,7 @@ window.FMVEditor = {
       state: EditorState.create({
         doc,
         extensions: [
-          gutter.of(showLineNumbers ? lineNumbers() : []), history(), smartPaste, rules, drawSelection(), highlightActiveLine(), highlightSelectionMatches(),
+          gutter.of(showLineNumbers ? lineNumbers() : []), live.of([]), history(), smartPaste, rules, drawSelection(), highlightActiveLine(), highlightSelectionMatches(),
           EditorView.lineWrapping, markdown({ base: markdownLanguage }), search({ top: true }),
           syntaxHighlighting(mdStyle), syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
@@ -259,6 +350,13 @@ window.FMVEditor = {
     view.dispatch({ selection: { anchor: line.to } }); view.focus();
   },
   select(from, to) { view.dispatch({ selection: { anchor: from, head: to } }); view.focus(); },
+  debugNodes(pos) {
+    const out = [];
+    for (let n = syntaxTree(view.state).resolveInner(pos, -1); n; n = n.parent) out.push(n.name);
+    return out.join(" < ");
+  },
+  formatsAt(pos) { view.dispatch({ selection: { anchor: pos } }); return activeFormats(view.state); },
+  setLivePreview(on) { view && view.dispatch({ effects: live.reconfigure(on ? livePreview : []) }); },
   setLineNumbers(on) { view && view.dispatch({ effects: gutter.reconfigure(on ? lineNumbers() : []) }); },
   insertAt(pos, text) {
     const at = Math.min(pos, view.state.doc.length);

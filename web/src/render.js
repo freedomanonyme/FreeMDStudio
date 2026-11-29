@@ -72,7 +72,7 @@ window.FMVRender = {
     const out = [];
     let line = 1;
     for (const tok of marked.lexer(md)) {
-      if (tok.type !== "space" && tok.type !== "def") out.push(line);
+      if (!["space", "def", "footnotes"].includes(tok.type)) out.push(line);   // footnotes render at the end
       line += (tok.raw.match(/\n/g) || []).length;
     }
     return out;

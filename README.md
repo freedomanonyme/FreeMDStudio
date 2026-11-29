@@ -26,6 +26,8 @@ Good Markdown apps cost money, and free ones show ads. FreeMDStudio reads and ed
 
 **Write**
 - Three modes: **Read** (⌘1), **Side by Side** (⌘2) and **Edit** (⌘3); ⌘E switches between reading and editing.
+- **Edit in the formatted text**: in Edit mode, headings, bold, links, checkboxes, bullets and quotes look like the final document; the Markdown only shows on the line you're editing (like Obsidian or Typora). Side by Side keeps raw Markdown next to the preview.
+- **Double-click** anywhere in the preview to edit that spot.
 - A **format bar** and a **Format** menu — headings, bold, italic, lists, checklists, links, images, tables, code — so you don't need to know Markdown by heart (⌘B, ⌘I, ⌘K…). Buttons light up for the formatting at the cursor.
 - The table of contents works in every mode and jumps to the right line in the editor.
 - A **writing-friendly editor**: normal font, Markdown symbols dimmed, line numbers optional; undo, search and replace.
