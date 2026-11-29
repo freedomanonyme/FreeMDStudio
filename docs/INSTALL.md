@@ -13,13 +13,13 @@ FreeMDStudio is free and is not distributed through the App Store, so macOS asks
 3. Scroll down to *"FreeMDStudio" was blocked to protect your Mac* and click **Open Anyway**.
 4. macOS asks one last time: click **Open Anyway** again (not "Move to Trash"), and enter your password if asked.
 
-That's it: macOS remembers your choice. FreeMDStudio opens on a small welcome window where you can open a file, make it your default Markdown app, and turn on “Open downloaded .md files without macOS blocking them”.
+That's it: macOS remembers your choice. FreeMDStudio opens on a small welcome window. Click **Use FreeMDStudio for My .md Files** and confirm: your `.md` files, downloaded ones included, now open in FreeMDStudio.
 
 <!-- Screenshots of these steps: docs/gatekeeper-1.png, docs/gatekeeper-2.png (to add) -->
 
-## Markdown files downloaded from the internet
+## "Apple could not verify…" when opening a .md file
 
-macOS may also refuse to open a downloaded `.md` file with an app outside the App Store. In FreeMDStudio, choose **FreeMDStudio › Open Downloaded .md Files Without Blocking**. It removes the download mark from `.md` and `.markdown` files in Downloads, Documents and Desktop, nothing else. You can turn it off the same way.
+macOS may also refuse to open a `.md` file downloaded from the internet, or received from another Mac, with an app outside the App Store. In FreeMDStudio, choose **FreeMDStudio › Avoid “Apple Could Not Verify…” on .md Files**. It removes the download mark from `.md` and `.markdown` files in Downloads, Documents and Desktop, nothing else. You can turn it off the same way.
 
 ## Make it the default Markdown app
 

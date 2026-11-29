@@ -3,13 +3,14 @@ import Cocoa
 
 final class WelcomeWindow: NSObject, NSWindowDelegate {
     let window: NSWindow
-    private let defaultLabel = NSTextField(labelWithString: "")
-    private let defaultButton = NSButton()
-    private let unblockBox = NSButton(checkboxWithTitle: L("Open downloaded .md files without macOS blocking them", "Ouvrir les .md téléchargés sans blocage de macOS"), target: nil, action: nil)
+    private let setupButton = NSButton()
+    private let setupNote = NSTextField(wrappingLabelWithString: "")
+    private let doneLabel = NSTextField(labelWithString: "")
+    private let openButton = NSButton()
     var onClose: (() -> Void)?
 
     override init() {
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 430),
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 420),
                           styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         super.init()
         window.titlebarAppearsTransparent = true
@@ -29,38 +30,37 @@ final class WelcomeWindow: NSObject, NSWindowDelegate {
         let subtitle = NSTextField(labelWithString: L("Free Markdown viewer & editor.", "Lecteur et éditeur Markdown gratuit.") + "  ·  v" + version)
         subtitle.textColor = .secondaryLabelColor
 
-        let open = NSButton(title: L("Open a Markdown File…", "Ouvrir un fichier Markdown…"), target: self, action: #selector(openFile))
-        open.bezelStyle = .rounded
-        open.keyEquivalent = "\r"
-        open.controlSize = .large
+        // One button sets everything up: default app for .md, and no "Apple could not verify…" on downloaded files.
+        setupButton.title = L("Use \(appName) for My .md Files", "Utiliser \(appName) pour mes fichiers .md")
+        setupButton.bezelStyle = .rounded
+        setupButton.controlSize = .large
+        setupButton.keyEquivalent = "\r"
+        setupButton.target = self
+        setupButton.action = #selector(setUp)
+        setupNote.stringValue = L("\(appName) will open your .md files, downloaded ones included. macOS will ask you to confirm.",
+                                  "\(appName) ouvrira vos fichiers .md, y compris ceux téléchargés. macOS vous demandera de confirmer.")
+        setupNote.font = .systemFont(ofSize: 11)
+        setupNote.textColor = .secondaryLabelColor
+        setupNote.alignment = .center
+        setupNote.preferredMaxLayoutWidth = 340
+        setupNote.widthAnchor.constraint(equalToConstant: 340).isActive = true
 
-        defaultButton.bezelStyle = .rounded
-        defaultButton.title = L("Make Default", "Choisir par défaut")
-        defaultButton.target = self
-        defaultButton.action = #selector(makeDefault)
-        defaultLabel.textColor = .secondaryLabelColor
-        let defaultRow = NSStackView(views: [defaultLabel, defaultButton])
-        defaultRow.spacing = 8
+        doneLabel.stringValue = L("✓ \(appName) opens your .md files", "✓ \(appName) ouvre vos fichiers .md")
+        doneLabel.textColor = .secondaryLabelColor
 
-        unblockBox.target = self
-        unblockBox.action = #selector(toggleUnblock)
-        unblockBox.toolTip = L("Removes the download mark from .md files in Downloads, Documents and Desktop, nothing else.",
-                               "Retire la marque de téléchargement des fichiers .md de Téléchargements, Documents et Bureau, rien d'autre.")
+        openButton.title = L("Open a Markdown File…", "Ouvrir un fichier Markdown…")
+        openButton.bezelStyle = .rounded
+        openButton.target = self
+        openButton.action = #selector(openFile)
 
-        let unblockNote = NSTextField(wrappingLabelWithString: L(
-            "macOS marks files that come from the internet or another Mac, and refuses to open them in an app that is not from the App Store. This removes that mark from .md files only.",
-            "macOS marque les fichiers venus d'Internet ou d'un autre Mac et refuse de les ouvrir dans une application qui ne vient pas de l'App Store. Cette option retire la marque, seulement sur les fichiers .md."))
-        unblockNote.font = .systemFont(ofSize: 11)
-        unblockNote.textColor = .secondaryLabelColor
-        unblockNote.alignment = .center
-        unblockNote.preferredMaxLayoutWidth = 360
-        unblockNote.widthAnchor.constraint(equalToConstant: 360).isActive = true
-        let stack = NSStackView(views: [icon, title, subtitle, open, defaultRow, unblockBox, unblockNote])
+        let stack = NSStackView(views: [icon, title, subtitle, setupButton, setupNote, doneLabel, openButton])
         stack.orientation = .vertical
         stack.alignment = .centerX
         stack.spacing = 10
-        stack.setCustomSpacing(18, after: subtitle)
-        stack.setCustomSpacing(22, after: open)
+        stack.setCustomSpacing(22, after: subtitle)
+        stack.setCustomSpacing(6, after: setupButton)
+        stack.setCustomSpacing(20, after: setupNote)
+        stack.setCustomSpacing(16, after: doneLabel)
         stack.translatesAutoresizingMaskIntoConstraints = false
         let content = NSView()
         content.addSubview(stack)
@@ -76,21 +76,22 @@ final class WelcomeWindow: NSObject, NSWindowDelegate {
         NotificationCenter.default.addObserver(self, selector: #selector(refresh), name: NSApplication.didBecomeActiveNotification, object: nil)
     }
 
+    private var isSetUp: Bool { AppDelegate.shared.isDefaultViewer && Unblock.isEnabled }
+
     @objc func refresh() {
-        let isDefault = AppDelegate.shared.isDefaultViewer
-        defaultLabel.stringValue = isDefault
-            ? L("✓ Opens your .md files", "✓ Ouvre vos fichiers .md")
-            : L("Not yet your default for .md files.", "Pas encore par défaut pour les .md.")
-        defaultButton.isHidden = isDefault
-        unblockBox.state = Unblock.isEnabled ? .on : .off
+        let done = isSetUp
+        setupButton.isHidden = done
+        setupNote.isHidden = done
+        doneLabel.isHidden = !done
+        openButton.keyEquivalent = done ? "\r" : ""
     }
 
-    @objc private func openFile() { AppDelegate.shared.openDocument(nil) }
-    @objc private func makeDefault() {
-        AppDelegate.shared.makeDefault(nil)
+    @objc private func setUp() {
+        if !Unblock.isEnabled { Unblock.enable() }
+        if !AppDelegate.shared.isDefaultViewer { AppDelegate.shared.makeDefault(nil) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.refresh() }
     }
-    @objc private func toggleUnblock() { AppDelegate.shared.toggleUnblock(nil); refresh() }
+    @objc private func openFile() { AppDelegate.shared.openDocument(nil) }
 
     func windowWillClose(_ n: Notification) {
         NotificationCenter.default.removeObserver(self)

@@ -108,20 +108,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             Unblock.disable()
         } else {
             let a = NSAlert()
-            a.messageText = L("Open downloaded .md files without macOS blocking them?",
-                              "Ouvrir les .md téléchargés sans blocage de macOS ?")
+            a.messageText = L("Avoid “Apple could not verify…” on .md files?",
+                              "Éviter « Apple n'a pas pu vérifier… » sur les .md ?")
             a.informativeText = L("""
-                Without this, macOS may refuse to open a .md file you downloaded, or received from another Mac, in \(appName).
+                When you open a .md file downloaded from the internet or received from another Mac, macOS may refuse and show "Apple could not verify…". This option prevents that, for .md files only.
 
-                With it, \(appName) lifts that block on .md files only, in Downloads, Documents and Desktop.
-
-                Next, macOS will show a notice that \(appName) runs in the background, and may ask for access to these folders: click Allow.
+                After you turn it on, macOS shows a notice that \(appName) runs in the background, and may ask for access to Downloads, Documents and Desktop: click Allow.
                 """, """
-                Sans cette option, macOS peut refuser d'ouvrir dans \(appName) un fichier .md téléchargé ou reçu d'un autre Mac.
+                Quand vous ouvrez un .md téléchargé ou reçu d'un autre Mac, macOS peut refuser et afficher « Apple n'a pas pu vérifier… ». Cette option l'évite, seulement pour les fichiers .md.
 
-                Avec l'option, \(appName) lève ce blocage, seulement sur les fichiers .md de Téléchargements, Documents et Bureau.
-
-                macOS affichera ensuite un avis indiquant que \(appName) fonctionne en arrière-plan, et pourra demander l'accès à ces dossiers : cliquez sur Autoriser.
+                Ensuite, macOS affiche un avis indiquant que \(appName) fonctionne en arrière-plan, et peut demander l'accès à Téléchargements, Documents et Bureau : cliquez sur Autoriser.
                 """)
             a.addButton(withTitle: L("Turn On", "Activer"))
             a.addButton(withTitle: L("Cancel", "Annuler"))
@@ -177,7 +173,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return m
         }
         let me: AnyObject = self
-        let unblock = item(L("Open Downloaded .md Files Without Blocking", "Ouvrir les .md téléchargés sans blocage"), #selector(toggleUnblock(_:)), target: me)
+        let unblock = item(L("Avoid “Apple Could Not Verify…” on .md Files", "Éviter « Apple n'a pas pu vérifier… » sur les .md"), #selector(toggleUnblock(_:)), target: me)
         unblockItem = unblock
         menu(appName, [
             item(L("About \(appName)", "À propos de \(appName)"), #selector(showAbout(_:)), target: me),
