@@ -16,7 +16,7 @@ Good Markdown apps cost money, and free ones show ads. FreeMDStudio reads and ed
 ## Features
 
 **Read**
-- Clean typography — one click to switch light ↔ dark (⇧⌘D), plus sepia and automatic themes; narrow, medium or wide reading width.
+- Clean typography — light or dark in one click from the toolbar (⇧⌘D), plus sepia and automatic themes; narrow, medium or wide reading width.
 - **Mermaid diagrams**, **math** (KaTeX: `$…$` and `$$…$$`), **highlighted code** with a copy button.
 - GitHub **alerts** (`> [!NOTE]`, `> [!WARNING]`…), **footnotes**, tables, task lists.
 - **Table of contents** that follows you as you read (⌃⌘S). Word count and reading time.

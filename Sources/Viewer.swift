@@ -73,7 +73,7 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
     // MARK: Toolbar: table of contents, mode, find
     private let tocID = NSToolbarItem.Identifier("toc"), modeID = NSToolbarItem.Identifier("mode"),
                 findID = NSToolbarItem.Identifier("find"), themeID = NSToolbarItem.Identifier("theme")
-    private var themeItem: NSToolbarItem?
+    private var themeControl: NSSegmentedControl?
     func toolbarAllowedItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { [tocID, .flexibleSpace, modeID, .flexibleSpace, themeID, findID] }
     func toolbarDefaultItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { [tocID, .flexibleSpace, modeID, .flexibleSpace, themeID, findID] }
     func toolbar(_ t: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar: Bool) -> NSToolbarItem? {
@@ -87,12 +87,15 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
             item.target = self
             item.action = #selector(toggleSidebar)
         case themeID:
-            item.isBordered = true
+            // Two explicit choices instead of one toggle: the selected half always shows the current look.
+            let c = NSSegmentedControl(images: [NSImage(systemSymbolName: "sun.max", accessibilityDescription: L("Light", "Clair"))!,
+                                                NSImage(systemSymbolName: "moon", accessibilityDescription: L("Dark", "Sombre"))!],
+                                       trackingMode: .selectOne, target: self, action: #selector(themeChosen(_:)))
+            c.setToolTip(L("Light", "Clair"), forSegment: 0)
+            c.setToolTip(L("Dark", "Sombre") + " (⇧⌘D)", forSegment: 1)
+            item.view = c
             item.label = L("Light / Dark", "Clair / sombre")
-            item.toolTip = L("Switch between light and dark", "Basculer entre clair et sombre")
-            item.target = self
-            item.action = #selector(toggleLightDark(_:))
-            themeItem = item
+            themeControl = c
             updateThemeIcon()
         case modeID:
             let c = NSSegmentedControl(labels: ViewMode.allCases.map(\.title), trackingMode: .selectOne, target: self, action: #selector(modeChanged(_:)))
@@ -133,13 +136,14 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
         case .auto: return NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         }
     }
-    @objc func toggleLightDark(_ s: Any?) {
-        Settings.theme = isDark ? .light : .dark
+    @objc func toggleLightDark(_ s: Any?) { setLook(dark: !isDark) }
+    @objc private func themeChosen(_ c: NSSegmentedControl) { setLook(dark: c.selectedSegment == 1) }
+    private func setLook(dark: Bool) {
+        guard dark != isDark || Settings.theme == .auto || Settings.theme == .sepia else { updateThemeIcon(); return }
+        Settings.theme = dark ? .dark : .light
         AppDelegate.shared.broadcast { $0.applySettings() }
     }
-    func updateThemeIcon() {
-        themeItem?.image = NSImage(systemSymbolName: isDark ? "sun.max" : "moon", accessibilityDescription: nil)
-    }
+    func updateThemeIcon() { themeControl?.selectedSegment = isDark ? 1 : 0 }
 
     // MARK: Format (Format menu and shortcuts; the format bar calls the editor directly)
     @objc func applyFormat(_ sender: NSMenuItem) {
