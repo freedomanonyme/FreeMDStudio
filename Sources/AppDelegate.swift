@@ -60,6 +60,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    /// Clicking the app (Dock, Finder, or the relaunch after an update) while only the background
+    /// agent is running must still show the app.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+            if viewers.isEmpty { welcome() } else { viewers.first?.window.makeKeyAndOrderFront(nil) }
+        }
+        return true
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool {
         if isAgent { DispatchQueue.main.async { NSApp.setActivationPolicy(.accessory) } }
         return !isAgent
