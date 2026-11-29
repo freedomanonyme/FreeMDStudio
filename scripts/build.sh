@@ -12,5 +12,13 @@ done
 lipo -create build/FreeMDStudio-arm64 build/FreeMDStudio-x86_64 -output $APP/Contents/MacOS/FreeMDStudio
 cp Info.plist $APP/Contents/
 cp -R Resources/viewer.html Resources/app.js Resources/web Resources/AppIcon.icns Resources/MarkdownDocument.icns $APP/Contents/Resources/
-codesign --force --deep -s - $APP
+# Sign with the project's stable certificate when available (keeps users' permissions across updates);
+# otherwise ad-hoc, which is fine for local builds.
+KC="$HOME/Library/Keychains/freemdstudio-signing.keychain-db"
+if [ -f "$KC" ] && [ -f "$HOME/.config/freemdstudio/keychain-password" ]; then
+  security unlock-keychain -p "$(cat "$HOME/.config/freemdstudio/keychain-password")" "$KC"
+  codesign --force --deep --keychain "$KC" -s "FreeMDStudio Developer" $APP
+else
+  codesign --force --deep -s - $APP
+fi
 echo "Built $APP ($VERSION)"
