@@ -58,7 +58,8 @@ Requires the Xcode Command Line Tools (`xcode-select --install`).
 ```sh
 (cd web && npm ci && npm run build)   # only if you change web/src
 scripts/build.sh      # build/FreeMDStudio.app
-scripts/make-dmg.sh   # dist/FreeMDStudio-<version>.dmg
+scripts/test.sh       # automated tests in the real app (must all pass)
+scripts/make-dmg.sh   # runs the tests, then dist/FreeMDStudio-<version>.dmg
 ```
 
 ## Privacy

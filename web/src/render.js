@@ -7,6 +7,7 @@ import markedKatex from "marked-katex-extension";
 import hljs from "highlight.js/lib/common";
 
 const marked = new Marked({ gfm: true, breaks: false });
+const plainLexer = new Marked({ gfm: true, breaks: false });
 marked.use(markedFootnote());
 marked.use(markedAlert());
 marked.use(markedKatex({ throwOnError: false, nonStandard: true }));
@@ -69,10 +70,13 @@ window.FMVRender = {
   toHTML(md) { return marked.parse(md); },
   // 1-based start line of each top-level block that produces an element (blank lines excluded).
   blockLines(md) {
+    // A plain lexer (no extensions): the footnote extension keeps state and must not lex twice.
+    // Footnote definitions ("[^1]: …") render at the end, so they are skipped here.
     const out = [];
     let line = 1;
-    for (const tok of marked.lexer(md)) {
-      if (!["space", "def", "footnotes"].includes(tok.type)) out.push(line);   // footnotes render at the end
+    for (const tok of plainLexer.lexer(md)) {
+      const isFootnoteDef = /^\[\^[^\]]+\]:/.test(tok.raw.trimStart());
+      if (!["space", "def"].includes(tok.type) && !isFootnoteDef) out.push(line);
       line += (tok.raw.match(/\n/g) || []).length;
     }
     return out;

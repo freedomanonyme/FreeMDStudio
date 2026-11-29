@@ -16,7 +16,7 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
     private(set) var mode: ViewMode
     private var modeControl: NSSegmentedControl?
     var onClose: ((Viewer) -> Void)?
-    private static let handlers = ["link", "edited", "saveImage", "formats", "editAt"]
+    private static let handlers = ["link", "edited", "saveImage", "formats", "editAt", "testResults"]
     private(set) var activeFormats: Set<String> = []
 
     var isDirty: Bool { text != savedText }
@@ -311,6 +311,8 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
                 setMode(.edit)
                 web.evaluateJavaScript("editAt(\(line))")
             }
+        case "testResults":
+            Tests.finish(js: message.body as? [[String: Any]] ?? [])
         case "formats":
             activeFormats = Set(message.body as? [String] ?? [])
             AppDelegate.shared.refreshMenuStates()
@@ -415,6 +417,11 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
     private var selfTested = false
     private func runSelfTestIfRequested() {
         let env = ProcessInfo.processInfo.environment
+        if !selfTested, let script = env["FMV_TEST_SCRIPT"], let js = try? String(contentsOfFile: script, encoding: .utf8) {
+            selfTested = true
+            web.evaluateJavaScript(js)
+            return
+        }
         guard !selfTested, let out = env["FMV_SNAPSHOT"] else { return }
         selfTested = true
         if env["FMV_TOGGLE"] != nil { web.evaluateJavaScript("toggleTask(0)") }
