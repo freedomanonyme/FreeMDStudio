@@ -1,0 +1,179 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<base id="base" href="">
+<link rel="stylesheet" href="web/katex/katex.min.css">
+<style id="style">
+:root {
+  --bg: #ffffff; --fg: #1d1d1f; --muted: #6e6e73; --line: #e5e5ea;
+  --side: #f5f5f7; --code: #f4f4f7; --code-fg: #1d1d1f; --link: #0066cc; --mark: #ffe58a;
+  --mark-current: #ffb340; --accent: #0071e3; --width: 760px;
+  --active-line: rgba(0,0,0,.035); --selection: rgba(0,113,227,.22);
+  --k: #ad3da4; --s: #c41a16; --c: #6e7781; --n: #1c00cf; --t: #3f6e74; --f: #326d74; --a: #836c28;
+  --note: #0969da; --tip: #1a7f37; --important: #8250df; --warning: #9a6700; --caution: #cf222e;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    --bg: #1c1c1e; --fg: #f2f2f7; --muted: #98989f; --line: #38383a;
+    --side: #232325; --code: #2a2a2d; --code-fg: #f2f2f7; --link: #4da3ff; --mark: #6b5a12;
+    --mark-current: #b5761a; --accent: #0a84ff; --active-line: rgba(255,255,255,.04); --selection: rgba(10,132,255,.35);
+    --k: #ff7ab2; --s: #ff8170; --c: #7f8c98; --n: #d9c97c; --t: #acf2e4; --f: #6bdfff; --a: #ffa14f;
+    --note: #4493f8; --tip: #3fb950; --important: #ab7df8; --warning: #d29922; --caution: #f85149;
+  }
+}
+html[data-theme="dark"] {
+  --bg: #1c1c1e; --fg: #f2f2f7; --muted: #98989f; --line: #38383a;
+  --side: #232325; --code: #2a2a2d; --code-fg: #f2f2f7; --link: #4da3ff; --mark: #6b5a12;
+  --mark-current: #b5761a; --accent: #0a84ff; --active-line: rgba(255,255,255,.04); --selection: rgba(10,132,255,.35);
+  --k: #ff7ab2; --s: #ff8170; --c: #7f8c98; --n: #d9c97c; --t: #acf2e4; --f: #6bdfff; --a: #ffa14f;
+  --note: #4493f8; --tip: #3fb950; --important: #ab7df8; --warning: #d29922; --caution: #f85149;
+}
+html[data-theme="sepia"] {
+  --bg: #f7f0e1; --fg: #3b3226; --muted: #7c6f5c; --line: #e2d6bd;
+  --side: #efe6d2; --code: #ede3cd; --code-fg: #3b3226; --link: #8a4b12; --mark: #f3d77a;
+  --mark-current: #e8a33c; --accent: #b5651d; --active-line: rgba(90,60,20,.05); --selection: rgba(181,101,29,.25);
+  --k: #9a3f7a; --s: #a4402a; --c: #8a7d68; --n: #6a4fb0; --t: #3f6e74; --f: #2f6b5e; --a: #7a5a1a;
+}
+html[data-width="narrow"] { --width: 620px; }
+html[data-width="wide"] { --width: 980px; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden; }
+body {
+  font: 17px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+#side {
+  position: fixed; top: 0; left: 0; bottom: 26px; width: 270px; z-index: 2;
+  background: var(--side); border-right: 1px solid var(--line);
+  overflow-y: auto; padding: 20px 10px 40px; font-size: 13.5px; line-height: 1.35;
+  transition: transform .18s ease;
+}
+body.noside #side, body:not(.mode-read) #side { transform: translateX(-100%); }
+#side a { display: block; color: var(--fg); text-decoration: none; padding: 5px 10px; border-radius: 6px; opacity: .85; }
+#side a:hover { background: var(--line); opacity: 1; }
+#side a.active { background: var(--accent); color: #fff; opacity: 1; }
+#side a.l1 { font-weight: 600; }
+#side a.l2 { padding-left: 18px; }
+#side a.l3 { padding-left: 30px; font-size: 12.5px; color: var(--muted); }
+#side a.l3.active { color: #fff; }
+
+#panes { position: fixed; top: 0; left: 0; right: 0; bottom: 26px; display: flex; }
+#editorPane { flex: 1; min-width: 0; height: 100%; display: none; }
+body.mode-split #editorPane, body.mode-edit #editorPane { display: block; }
+body.mode-split #editorPane { border-right: 1px solid var(--line); }
+#preview { flex: 1; min-width: 0; height: 100%; overflow-y: auto; padding: 48px 56px 120px; transition: padding .18s ease; }
+body.mode-read:not(.noside) #preview { padding-left: 326px; }
+body.mode-edit #preview { display: none; }
+body.mode-split #preview { padding: 32px 36px 120px; }
+
+#status {
+  position: fixed; left: 0; right: 0; bottom: 0; height: 26px; padding: 0 14px;
+  display: flex; align-items: center; justify-content: flex-end; gap: 14px;
+  font-size: 11.5px; color: var(--muted); background: var(--bg); border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+article { max-width: var(--width); margin: 0 auto; }
+h1, h2, h3, h4 { line-height: 1.25; margin: 1.6em 0 .5em; letter-spacing: -.01em; }
+h1 { font-size: 2em; margin-top: 0; }
+h2 { font-size: 1.45em; padding-top: .3em; }
+h3 { font-size: 1.2em; }
+h4 { font-size: 1em; }
+p, ul, ol, blockquote, table, pre, .code-block, .mermaid-block, .markdown-alert { margin: 0 0 1em; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+ul, ol { padding-left: 1.5em; }
+li { margin: .2em 0; }
+li.task { list-style: none; margin-left: -1.4em; }
+li.task > input { margin: 0 .55em 0 0; transform: translateY(1px) scale(1.15); cursor: pointer; accent-color: var(--accent); }
+li.task.done { color: var(--muted); }
+blockquote { border-left: 3px solid var(--line); padding: .1em 1em; color: var(--muted); }
+code { font: .86em ui-monospace, "SF Mono", Menlo, monospace; background: var(--code); padding: .12em .35em; border-radius: 4px; }
+.code-block { position: relative; }
+.code-block pre { background: var(--code); padding: 14px 16px; border-radius: 8px; overflow-x: auto; margin: 0; }
+.code-block pre code { background: none; padding: 0; font-size: .82em; line-height: 1.55; color: var(--code-fg); }
+.code-block .code-lang { position: absolute; top: 6px; right: 70px; font-size: 11px; color: var(--muted); }
+.code-block .copy {
+  position: absolute; top: 4px; right: 6px; font: 11px -apple-system, sans-serif; color: var(--muted);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; cursor: pointer; opacity: 0;
+  transition: opacity .15s;
+}
+.code-block:hover .copy { opacity: 1; }
+.hljs-keyword, .hljs-selector-tag, .hljs-doctag { color: var(--k); }
+.hljs-string, .hljs-regexp, .hljs-template-tag { color: var(--s); }
+.hljs-comment, .hljs-quote { color: var(--c); font-style: italic; }
+.hljs-number, .hljs-literal, .hljs-symbol { color: var(--n); }
+.hljs-type, .hljs-class .hljs-title, .hljs-built_in { color: var(--t); }
+.hljs-title, .hljs-title.function_, .hljs-section { color: var(--f); }
+.hljs-attr, .hljs-attribute, .hljs-variable, .hljs-meta, .hljs-property { color: var(--a); }
+.mermaid-block { text-align: center; overflow-x: auto; }
+.mermaid-block pre.mermaid { background: none; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: .2em 0; }
+table { border-collapse: collapse; display: block; overflow-x: auto; font-size: .92em; }
+th, td { border: 1px solid var(--line); padding: 6px 12px; text-align: left; vertical-align: top; }
+th { background: var(--side); font-weight: 600; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+img { max-width: 100%; border-radius: 6px; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; }
+mark.hit.current { background: var(--mark-current); }
+a.wiki { border-bottom: 1px dashed var(--link); }
+a.wiki:hover { text-decoration: none; }
+.footnotes { font-size: .88em; color: var(--muted); border-top: 1px solid var(--line); margin-top: 2.5em; padding-top: .5em; }
+.footnotes h2 { font-size: 1em; }
+.markdown-alert { border-left: 4px solid var(--note); padding: .4em 1em; border-radius: 0 6px 6px 0; background: var(--side); }
+.markdown-alert-title { font-weight: 600; margin: 0 0 .3em; display: flex; gap: .4em; align-items: center; }
+.markdown-alert-title svg { fill: currentColor; }
+.markdown-alert > p:last-child { margin-bottom: 0; }
+.markdown-alert-note { border-color: var(--note); } .markdown-alert-note .markdown-alert-title { color: var(--note); }
+.markdown-alert-tip { border-color: var(--tip); } .markdown-alert-tip .markdown-alert-title { color: var(--tip); }
+.markdown-alert-important { border-color: var(--important); } .markdown-alert-important .markdown-alert-title { color: var(--important); }
+.markdown-alert-warning { border-color: var(--warning); } .markdown-alert-warning .markdown-alert-title { color: var(--warning); }
+.markdown-alert-caution { border-color: var(--caution); } .markdown-alert-caution .markdown-alert-title { color: var(--caution); }
+
+#find {
+  position: fixed; top: 12px; right: 16px; z-index: 10; display: none;
+  align-items: center; gap: 6px; padding: 6px 8px;
+  background: var(--side); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0,0,0,.15); font-size: 13px;
+}
+#find.open { display: flex; }
+#find input { width: 220px; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; outline: none; }
+#find input:focus { border-color: var(--accent); }
+#find span { color: var(--muted); min-width: 54px; text-align: center; font-variant-numeric: tabular-nums; }
+#find button { font: inherit; color: var(--fg); background: none; border: 0; border-radius: 5px; width: 24px; height: 24px; cursor: pointer; }
+#find button:hover { background: var(--line); }
+
+@media print {
+  #side, #find, #status, #editorPane, .code-block .copy { display: none !important; }
+  html, body { height: auto; overflow: visible; }
+  #panes { position: static; display: block; }
+  #preview { display: block !important; overflow: visible; height: auto; padding: 0 !important; }
+  article { max-width: none; }
+  body { font-size: 11.5pt; background: #fff; color: #000; }
+  h1, h2, h3 { break-after: avoid; }
+  pre, table, blockquote, .mermaid-block, .markdown-alert { break-inside: avoid; }
+}
+</style>
+<script src="web/render.js"></script>
+<script src="web/editor.js"></script>
+</head>
+<body class="mode-read">
+<nav id="side"></nav>
+<div id="find">
+  <input id="findInput" type="search" autocomplete="off" spellcheck="false">
+  <span id="findCount"></span>
+  <button id="findPrev">&#8963;</button>
+  <button id="findNext">&#8964;</button>
+  <button id="findClose">&#10005;</button>
+</div>
+<div id="panes">
+  <section id="editorPane"></section>
+  <main id="preview"><article id="doc"></article></main>
+</div>
+<footer id="status"><span id="stats"></span></footer>
+<script src="app.js"></script>
+</body>
+</html>

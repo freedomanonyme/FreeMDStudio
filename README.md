@@ -1,0 +1,63 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="FreeMDStudio icon"></p>
+
+<h1 align="center">FreeMDStudio</h1>
+
+<p align="center"><b>Free Markdown viewer &amp; editor for the Mac.</b><br>
+No ads. No account. No tracking.</p>
+
+<p align="center"><a href="https://github.com/freedomanonyme/FreeMDStudio/releases/latest"><b>Download for macOS</b></a> · <a href="docs/INSTALL.md">How to install</a></p>
+
+<p align="center"><img src="docs/screenshot-light.png" width="760" alt="FreeMDStudio showing a Markdown file"></p>
+
+## Why
+
+Good Markdown apps cost money, and free ones show ads. FreeMDStudio reads and edits your files beautifully, for free, for everyone. It is made for notes, documentation, and files written by AI assistants such as Claude or ChatGPT.
+
+## Features
+
+**Read**
+- Clean typography — light, sepia, dark or automatic theme; narrow, medium or wide reading width.
+- **Mermaid diagrams**, **math** (KaTeX: `$…$` and `$$…$$`), **highlighted code** with a copy button.
+- GitHub **alerts** (`> [!NOTE]`, `> [!WARNING]`…), **footnotes**, tables, task lists.
+- **Table of contents** that follows you as you read (⌃⌘S). Word count and reading time.
+- **Find** (⌘F), with every match highlighted.
+- **Wiki links** — `[[page]]` opens `page.md` from the same folder tree (Obsidian-style notes).
+- **Live reload** — the page updates as soon as another app, or an AI assistant, changes the file.
+
+**Write**
+- Three modes: **Read** (⌘1), **Side by Side** (⌘2) and **Edit** (⌘3); ⌘E switches between reading and editing.
+- A real Markdown editor (CodeMirror) with syntax colouring, undo, search and replace.
+- **Autosave**, like Notes. New documents (⌘N), Save As, Open Recent.
+- Tick a checkbox in the preview and the file is updated.
+
+**Share**
+- Print or **export to PDF** (⌘P), diagrams included. **Export to HTML** (⇧⌘E).
+
+**Respect**
+- Free and open source. No ads, no account, no tracking.
+- **One-click updates** (FreeMDStudio › Check for Updates…), without the macOS warning again.
+- English and French interface. Apple Silicon and Intel, macOS 13 or later.
+
+<p align="center"><img src="docs/screenshot-dark.png" width="760" alt="Side by side editing with diagram and math, dark theme"></p>
+
+## Install
+
+Download the `.dmg`, drag FreeMDStudio to Applications, open it. The first time, macOS asks you to confirm because the app is not on the App Store: see **[How to install](docs/INSTALL.md)** — it takes one minute, once.
+
+## Build from source
+
+Requires the Xcode Command Line Tools (`xcode-select --install`).
+
+```sh
+(cd web && npm ci && npm run build)   # only if you change web/src
+scripts/build.sh      # build/FreeMDStudio.app
+scripts/make-dmg.sh   # dist/FreeMDStudio-<version>.dmg
+```
+
+## Privacy
+
+FreeMDStudio connects to the internet only when you choose **Check for Updates…** (it asks GitHub for the latest release). It reads the files you open and writes only the files you edit.
+
+## Credits
+
+Built with [marked](https://github.com/markedjs/marked), [CodeMirror](https://codemirror.net), [highlight.js](https://highlightjs.org), [KaTeX](https://katex.org) and [Mermaid](https://mermaid.js.org) (all MIT or BSD). Icon and app: MIT license, see [LICENSE](LICENSE).

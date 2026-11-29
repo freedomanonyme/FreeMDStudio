@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400">
+  <defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF6EC"/><stop offset="1" stop-color="#F2EADB"/></linearGradient></defs>
+  <rect width="640" height="400" fill="url(#p)"/>
+  <text x="320" y="62" text-anchor="middle" font-family="-apple-system, Helvetica Neue, sans-serif" font-size="22" font-weight="600" fill="#1C2B45">Drag FreeMDStudio to Applications</text>
+  <path d="M258 205 H372" stroke="#D9482B" stroke-width="6" stroke-linecap="round"/>
+  <path d="M360 190 L382 205 L360 220" fill="none" stroke="#D9482B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="70" y="316" width="500" height="54" rx="12" fill="#FFFFFF" fill-opacity=".6"/>
+  <text x="320" y="338" text-anchor="middle" font-family="-apple-system, Helvetica Neue, sans-serif" font-size="12.5" fill="#1C2B45">First launch: if macOS blocks the app, open System Settings ›</text>
+  <text x="320" y="357" text-anchor="middle" font-family="-apple-system, Helvetica Neue, sans-serif" font-size="12.5" fill="#1C2B45">Privacy &amp; Security and click “Open Anyway”. Only once.</text>
+</svg>

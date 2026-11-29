@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+  <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF6EC"/><stop offset="1" stop-color="#F2EADB"/></linearGradient>
+  <radialGradient id="verre" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".55"/><stop offset=".6" stop-color="#FFFFFF" stop-opacity=".18"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+  <clipPath id="lens"><circle cx="585" cy="600" r="168"/></clipPath>
+  <mask id="hors"><rect width="1024" height="1024" fill="#fff"/><circle cx="585" cy="600" r="168" fill="#000"/></mask>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#paper)"/>
+<g transform="translate(214 214) scale(0.7)" fill="#D9482B">
+  <path fill-rule="evenodd" d="M0 0 H80 V24 H26 V45 H66 V67 H26 V110 H0 Z M98 0 H146 A34 34 0 0 1 146 68 H124 V110 H98 Z M124 23 V45 H144 A11 11 0 0 0 144 23 Z M206 0 H282 V24 H232 V43 H274 V66 H232 V86 H284 V110 H206 Z M300 0 H376 V24 H326 V43 H368 V66 H326 V86 H378 V110 H300 Z"/><path d="M134 60 H162 L188 110 H158 Z"/>
+</g>
+<g fill="#DDD2BF" mask="url(#hors)"><rect x="214" y="341.0" width="600" height="24" rx="12"/>
+<rect x="214" y="399.0" width="600" height="24" rx="12"/>
+<rect x="214" y="457.0" width="600" height="24" rx="12"/>
+<rect x="214" y="515.0" width="600" height="24" rx="12"/>
+<rect x="214" y="573.0" width="600" height="24" rx="12"/>
+<rect x="214" y="631.0" width="600" height="24" rx="12"/>
+<rect x="214" y="689.0" width="330" height="24" rx="12"/>
+<rect x="214" y="747.0" width="230" height="24" rx="12"/></g>
+<g clip-path="url(#lens)">
+  <rect x="417" y="432" width="336" height="336" fill="url(#paper)"/>
+  <g fill="#DDD2BF"><rect x="325" y="237" width="520" height="34" rx="17"/>
+<rect x="325" y="319" width="520" height="34" rx="17"/>
+<rect x="325" y="400" width="520" height="34" rx="17"/>
+<rect x="325" y="481" width="520" height="34" rx="17"/>
+<rect x="325" y="643" width="520" height="34" rx="17"/>
+<rect x="325" y="725" width="520" height="34" rx="17"/>
+<rect x="325" y="806" width="520" height="34" rx="17"/></g>
+  <circle cx="585" cy="600" r="168" fill="url(#verre)"/>
+  <g fill="#1C2B45" fill-rule="evenodd" transform="translate(585 600) scale(0.84) translate(-558.5 -560)"><path d="M437 625 V495 H472 L497 545 L522 495 H557 V625 H525 V550 L497 600 L469 550 V625 Z"/><path d="M575 495 H620 A65 65 0 0 1 620 625 H575 Z M607 523 V597 H618 A37 37 0 0 0 618 523 Z"/></g>
+</g>
+<circle cx="585" cy="600" r="165" fill="none" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="5"/>
+<circle cx="585" cy="600" r="168" fill="none" stroke="#1C2B45" stroke-width="38"/>
+<path d="M719 734 L803 818" stroke="#1C2B45" stroke-width="60" stroke-linecap="round"/>
+</svg>

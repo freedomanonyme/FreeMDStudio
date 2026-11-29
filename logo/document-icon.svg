@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF8"/><stop offset="1" stop-color="#F4ECDD"/></linearGradient>
+ <filter id="sh" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".22"/></filter>
+</defs>
+<path filter="url(#sh)" d="M232 92 H640 L824 276 V900 Q824 932 792 932 H232 Q200 932 200 900 V124 Q200 92 232 92 Z" fill="url(#pg)" stroke="#D8CBB2" stroke-width="4"/>
+<path d="M640 92 V244 Q640 276 672 276 H824 Z" fill="#E9DFCB" stroke="#D8CBB2" stroke-width="4" stroke-linejoin="round"/>
+<g fill="#E2D7C3"><rect x="270" y="330" width="300" height="22" rx="11"/><rect x="270" y="380" width="220" height="22" rx="11"/></g>
+<circle cx="500" cy="585" r="150" fill="#FFFFFF" stroke="#1C2B45" stroke-width="36"/>
+<g fill="#1C2B45" fill-rule="evenodd" transform="translate(500 587) scale(0.78) translate(-558.5 -560)"><path d="M437 625 V495 H472 L497 545 L522 495 H557 V625 H525 V550 L497 600 L469 550 V625 Z"/><path d="M575 495 H620 A65 65 0 0 1 620 625 H575 Z M607 523 V597 H618 A37 37 0 0 0 618 523 Z"/></g>
+<path d="M618 703 L700 785" stroke="#1C2B45" stroke-width="54" stroke-linecap="round"/>
+<text x="512" y="880" text-anchor="middle" font-family="-apple-system, Helvetica Neue" font-weight="700" font-size="58" letter-spacing="6" fill="#D9482B">MD</text>
+</svg>
