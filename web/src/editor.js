@@ -144,16 +144,27 @@ function heading(level) {
   prefixLines(() => marks, /^#{1,6}\s+/, (t) => t.startsWith(marks) && !t.startsWith(marks + "#"));
 }
 
+// Inserts a block (rule, table, code block) on its own, with one blank line around it,
+// and leaves the cursor on the blank line after it — the same result wherever the cursor was.
 function insertBlock(text, selectFrom, selectLen) {
   const { state } = view;
-  const r = state.selection.main;
-  const line = state.doc.lineAt(r.from);
-  const before = line.text.trim() ? "\n\n" : (line.number > 1 && state.doc.line(line.number - 1).text.trim() ? "\n" : "");
-  const at = line.text.trim() ? line.to : line.from;
-  const insert = before + text + "\n";
-  const start = at + before.length + (selectFrom || 0);
-  view.dispatch({ changes: { from: at, to: line.text.trim() ? at : line.to, insert },
-                  selection: selectLen ? { anchor: start, head: start + selectLen } : { anchor: at + insert.length } });
+  const doc = state.doc;
+  const line = doc.lineAt(state.selection.main.head);
+  const prev = line.number > 1 ? doc.line(line.number - 1) : null;
+  const next = line.number < doc.lines ? doc.line(line.number + 1) : null;
+  const L = line.text;
+  const prefix = L.trim() ? L + "\n\n" : (prev && prev.text.trim() ? "\n" : "");
+  const suffix = next ? (next.text.trim() ? "\n" : "") : "\n";
+  const insert = prefix + text + suffix;
+  const blockStart = line.from + prefix.length;
+  let cursor = line.from + insert.length + (next && !next.text.trim() ? 1 : 0);
+  view.dispatch({
+    changes: { from: line.from, to: line.to, insert },
+    selection: selectLen != null && selectFrom != null
+      ? { anchor: blockStart + selectFrom, head: blockStart + selectFrom + selectLen }
+      : { anchor: Math.min(cursor, line.from + insert.length + (next ? 1 : 0)) },
+    scrollIntoView: true,
+  });
 }
 
 const commands = {
@@ -185,6 +196,7 @@ const commands = {
   },
   table: () => insertBlock("| Column 1 | Column 2 | Column 3 |\n|---|---|---|\n| Text | Text | Text |\n| Text | Text | Text |", 2, 8),
   rule: () => insertBlock("---"),
+  _test: () => null,
 };
 window.FMVEditor = {
   create(parent, doc, onChange, showLineNumbers = false, saveImage = null, onFormats = null) {

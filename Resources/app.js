@@ -49,10 +49,13 @@ function load(md, baseHref, keepScroll) {
   renderPreview(keepScroll);
 }
 
+// YAML front matter: a first "---" block whose lines look like "key: value" (so a rule at the top is not hidden).
 function stripFrontMatter(md) {
   if (!md.startsWith("---\n")) return md;
   const end = md.indexOf("\n---", 4);
   if (end < 0) return md;
+  const block = md.slice(4, end).split("\n").filter((l) => l.trim());
+  if (!block.length || !/^[\w.-]+\s*:/.test(block[0])) return md;
   const after = md.indexOf("\n", end + 4);
   return after < 0 ? "" : md.slice(after + 1);
 }
