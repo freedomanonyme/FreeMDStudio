@@ -28,9 +28,9 @@ enum ViewMode: String, CaseIterable {
     case read, split, edit
     var title: String {
         switch self {
-        case .read: return L("Read", "Lecture")
+        case .read: return L("Read", "Lire")
         case .split: return L("Side by Side", "Côte à côte")
-        case .edit: return L("Edit", "Édition")
+        case .edit: return L("Edit", "Modifier")
         }
     }
     var symbol: String {

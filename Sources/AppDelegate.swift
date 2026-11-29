@@ -234,14 +234,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             item(ViewMode.edit.title, #selector(Viewer.showEdit(_:)), "3"),
         ]
         menu(L("View", "Présentation"), modeItems + [
-            item(L("Read ↔ Edit", "Lecture ↔ Édition"), #selector(Viewer.toggleEditing(_:)), "e"),
-            .separator(), toc, .separator(), themeHolder, widthHolder, .separator(),
+            item(L("Read ↔ Edit", "Lire ↔ Modifier"), #selector(Viewer.toggleEditing(_:)), "e"),
+            .separator(), toc,
+            item(L("Light / Dark", "Clair / sombre"), #selector(Viewer.toggleLightDark(_:)), "d", [.command, .shift]),
+            .separator(), themeHolder, widthHolder, .separator(),
             item(L("Zoom In", "Agrandir"), #selector(Viewer.zoomIn(_:)), "+"),
             item(L("Zoom Out", "Réduire"), #selector(Viewer.zoomOut(_:)), "-"),
             item(L("Actual Size", "Taille réelle"), #selector(Viewer.zoomReset(_:)), "0"),
             .separator(),
             item(L("Enter Full Screen", "Plein écran"), #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
         ])
+        let formatItems: [NSMenuItem] = FormatCommand.all.flatMap { c -> [NSMenuItem] in
+            let it = item(c.title, #selector(Viewer.applyFormat(_:)), c.key, c.mods)
+            it.representedObject = c.id
+            return ["bold", "bullet", "link"].contains(c.id) ? [.separator(), it] : [it]
+        }
+        menu(L("Format", "Format"), formatItems)
         let windowMenu = menu(L("Window", "Fenêtre"), [
             item(L("Minimize", "Réduire dans le Dock"), #selector(NSWindow.performMiniaturize(_:)), "m"),
             item(L("Zoom", "Agrandir la fenêtre"), #selector(NSWindow.performZoom(_:))),

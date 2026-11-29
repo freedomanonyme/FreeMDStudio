@@ -72,9 +72,10 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
 
     // MARK: Toolbar: table of contents, mode, find
     private let tocID = NSToolbarItem.Identifier("toc"), modeID = NSToolbarItem.Identifier("mode"),
-                findID = NSToolbarItem.Identifier("find")
-    func toolbarAllowedItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { [tocID, .flexibleSpace, modeID, findID] }
-    func toolbarDefaultItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { [tocID, .flexibleSpace, modeID, findID] }
+                findID = NSToolbarItem.Identifier("find"), themeID = NSToolbarItem.Identifier("theme")
+    private var themeItem: NSToolbarItem?
+    func toolbarAllowedItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { [tocID, .flexibleSpace, modeID, .flexibleSpace, themeID, findID] }
+    func toolbarDefaultItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { [tocID, .flexibleSpace, modeID, .flexibleSpace, themeID, findID] }
     func toolbar(_ t: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar: Bool) -> NSToolbarItem? {
         let item = NSToolbarItem(itemIdentifier: id)
         switch id {
@@ -85,9 +86,16 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
             item.toolTip = item.label + " (⌃⌘S)"
             item.target = self
             item.action = #selector(toggleSidebar)
+        case themeID:
+            item.isBordered = true
+            item.label = L("Light / Dark", "Clair / sombre")
+            item.toolTip = L("Switch between light and dark", "Basculer entre clair et sombre")
+            item.target = self
+            item.action = #selector(toggleLightDark(_:))
+            themeItem = item
+            updateThemeIcon()
         case modeID:
-            let images = ViewMode.allCases.map { NSImage(systemSymbolName: $0.symbol, accessibilityDescription: $0.title)! }
-            let c = NSSegmentedControl(images: images, trackingMode: .selectOne, target: self, action: #selector(modeChanged(_:)))
+            let c = NSSegmentedControl(labels: ViewMode.allCases.map(\.title), trackingMode: .selectOne, target: self, action: #selector(modeChanged(_:)))
             for (i, m) in ViewMode.allCases.enumerated() { c.setToolTip("\(m.title) (⌘\(i + 1))", forSegment: i) }
             c.selectedSegment = ViewMode.allCases.firstIndex(of: mode) ?? 0
             item.view = c
@@ -116,6 +124,29 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
     @objc func showSplit(_ s: Any?) { setMode(.split) }
     @objc func showEdit(_ s: Any?) { setMode(.edit) }
     @objc func toggleEditing(_ s: Any?) { setMode(mode == .read ? .split : .read) }
+
+    // MARK: Light / dark
+    private var isDark: Bool {
+        switch Settings.theme {
+        case .dark: return true
+        case .light, .sepia: return false
+        case .auto: return NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        }
+    }
+    @objc func toggleLightDark(_ s: Any?) {
+        Settings.theme = isDark ? .light : .dark
+        AppDelegate.shared.broadcast { $0.applySettings() }
+    }
+    func updateThemeIcon() {
+        themeItem?.image = NSImage(systemSymbolName: isDark ? "sun.max" : "moon", accessibilityDescription: nil)
+    }
+
+    // MARK: Format (Format menu and shortcuts; the format bar calls the editor directly)
+    @objc func applyFormat(_ sender: NSMenuItem) {
+        guard let cmd = sender.representedObject as? String else { return }
+        if mode == .read { setMode(.split) }
+        web.evaluateJavaScript("format('\(cmd)')")
+    }
 
     // MARK: Commands
     @objc func toggleSidebar() {
@@ -205,6 +236,7 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
 
     func applySettings() {
         applyAppearance()
+        updateThemeIcon()
         guard loaded else { return }
         web.evaluateJavaScript("setSidebar(\(Settings.sidebar)); setTheme('\(Settings.theme.rawValue)'); setWidth('\(Settings.width.rawValue)')")
     }
@@ -214,8 +246,10 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
         loaded = true
         let strings = ["find": L("Find", "Rechercher"), "none": L("No results", "Aucun résultat"), "of": L("of", "sur"),
                        "copy": L("Copy", "Copier"), "copied": L("Copied", "Copié"),
-                       "words": L("words", "mots"), "min": L("min read", "min de lecture")]
-        if let data = try? JSONSerialization.data(withJSONObject: strings), let json = String(data: data, encoding: .utf8) {
+                       "words": L("words", "mots"), "min": L("min read", "min de lecture")] as [String: Any]
+        var all = strings
+        all["fmt"] = Dictionary(uniqueKeysWithValues: FormatCommand.all.map { ($0.id, $0.tooltip) })
+        if let data = try? JSONSerialization.data(withJSONObject: all), let json = String(data: data, encoding: .utf8) {
             web.evaluateJavaScript("setStrings(\(json))")
         }
         applySettings()
@@ -334,7 +368,7 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
     }
 
     // MARK: Self-test (development only)
-    // FMV_SNAPSHOT=out.png, optional FMV_FIND=term, FMV_TOGGLE=1, FMV_TYPE=text (appended in the editor).
+    // FMV_SNAPSHOT=out.png, optional FMV_FIND=term, FMV_TOGGLE=1, FMV_TYPE=text (appended in the editor), FMV_JS=script.
     private var selfTested = false
     private func runSelfTestIfRequested() {
         let env = ProcessInfo.processInfo.environment
@@ -342,10 +376,16 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
         selfTested = true
         if env["FMV_TOGGLE"] != nil { web.evaluateJavaScript("toggleTask(0)") }
         if let term = env["FMV_FIND"] { web.evaluateJavaScript("openFind(\(jsString(term)))") }
+        if let js = env["FMV_JS"] { web.evaluateJavaScript(js) }
         if let typed = env["FMV_TYPE"] {
             web.evaluateJavaScript("FMVEditor.set(FMVEditor.get() + \(jsString(typed))); source = FMVEditor.get(); post('edited', source); renderPreview(true)")
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [self] in
+            if let whole = env["FMV_WINDOW_SNAPSHOT"], let frame = window.contentView?.superview,
+               let rep = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+                frame.cacheDisplay(in: frame.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: whole))
+            }
             web.takeSnapshot(with: nil) { image, _ in
                 if let tiff = image?.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
                    let png = rep.representation(using: .png, properties: [:]) {

@@ -16,7 +16,7 @@ Good Markdown apps cost money, and free ones show ads. FreeMDStudio reads and ed
 ## Features
 
 **Read**
-- Clean typography — light, sepia, dark or automatic theme; narrow, medium or wide reading width.
+- Clean typography — one click to switch light ↔ dark (⇧⌘D), plus sepia and automatic themes; narrow, medium or wide reading width.
 - **Mermaid diagrams**, **math** (KaTeX: `$…$` and `$$…$$`), **highlighted code** with a copy button.
 - GitHub **alerts** (`> [!NOTE]`, `> [!WARNING]`…), **footnotes**, tables, task lists.
 - **Table of contents** that follows you as you read (⌃⌘S). Word count and reading time.
@@ -26,6 +26,8 @@ Good Markdown apps cost money, and free ones show ads. FreeMDStudio reads and ed
 
 **Write**
 - Three modes: **Read** (⌘1), **Side by Side** (⌘2) and **Edit** (⌘3); ⌘E switches between reading and editing.
+- A **format bar** and a **Format** menu — headings, bold, italic, lists, checklists, links, images, tables, code — so you don't need to know Markdown by heart (⌘B, ⌘I, ⌘K…).
+- The table of contents works in every mode and jumps to the right line in the editor.
 - A real Markdown editor (CodeMirror) with syntax colouring, undo, search and replace.
 - **Autosave**, like Notes. New documents (⌘N), Save As, Open Recent.
 - Tick a checkbox in the preview and the file is updated.

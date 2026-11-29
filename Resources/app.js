@@ -7,7 +7,16 @@ let strings = { find: "Find", none: "No results", of: "of", copy: "Copy", copied
 let source = "", mode = "read", editorReady = false;
 
 // ---- Settings from the app ----
-function setStrings(s) { strings = Object.assign(strings, s); $("findInput").placeholder = strings.find; }
+function setStrings(s) {
+  strings = Object.assign(strings, s);
+  $("findInput").placeholder = strings.find;
+  document.querySelectorAll("#formatBar button").forEach((b) => { if (strings.fmt && strings.fmt[b.dataset.cmd]) b.title = strings.fmt[b.dataset.cmd]; });
+}
+document.querySelectorAll("#formatBar button").forEach((b) => {
+  b.addEventListener("mousedown", (e) => e.preventDefault());   // keep the editor's selection
+  b.addEventListener("click", () => FMVEditor.format(b.dataset.cmd));
+});
+function format(cmd) { if (mode !== "read") FMVEditor.format(cmd); }
 function setSidebar(show) { document.body.classList.toggle("noside", !show); }
 function setTheme(name) {
   if (name === "auto") document.documentElement.removeAttribute("data-theme");
@@ -67,13 +76,15 @@ function renderPreview(keepScroll) {
   });
   const used = new Set();
   side.innerHTML = "";
-  doc.querySelectorAll("h1, h2, h3").forEach((h) => {
+  const lines = headingLines();
+  doc.querySelectorAll("h1, h2, h3").forEach((h, i) => {
     h.id = slug(h.textContent, used);
     const a = document.createElement("a");
     a.textContent = h.textContent;
     a.href = "#" + h.id;
     a.className = "l" + h.tagName[1];
     a.dataset.target = h.id;
+    if (lines[i]) a.dataset.line = lines[i];
     side.appendChild(a);
   });
   preview.scrollTop = y;
@@ -81,6 +92,19 @@ function renderPreview(keepScroll) {
   if ($("find").classList.contains("open") && $("findInput").value) search($("findInput").value, false);
   updateStats();
   spy();
+}
+
+// Source line numbers of level 1–3 headings, in document order (front matter and code excluded).
+function headingLines() {
+  const all = source.split("\n"), out = [];
+  let i = 0, fence = false;
+  if (all[0] === "---") { i = all.indexOf("---", 1) + 1 || 0; }
+  for (; i < all.length; i++) {
+    const t = all[i].trim();
+    if (t.startsWith("```") || t.startsWith("~~~")) { fence = !fence; continue; }
+    if (!fence && /^#{1,3}\s/.test(t)) out.push(i + 1);
+  }
+  return out;
 }
 
 function updateStats() {
@@ -92,7 +116,7 @@ function updateStats() {
 let renderTimer;
 function ensureEditor() {
   if (editorReady) return;
-  FMVEditor.create($("editorPane"), source, (text) => {
+  FMVEditor.create($("editorHost"), source, (text) => {
     source = text;
     post("edited", text);
     clearTimeout(renderTimer);
@@ -147,8 +171,9 @@ document.addEventListener("click", (e) => {
   const href = a.getAttribute("href") || "";
   e.preventDefault();
   if (href.startsWith("#")) {
+    if (a.dataset.line && mode !== "read") FMVEditor.scrollToLine(Number(a.dataset.line));
     const el = document.getElementById(decodeURIComponent(href.slice(1)));
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (el && mode !== "edit") el.scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
   post("link", href);
