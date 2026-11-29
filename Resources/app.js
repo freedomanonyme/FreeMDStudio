@@ -211,6 +211,7 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest("a");
   if (!a || a.closest("#find")) return;
   const href = a.getAttribute("href") || "";
+  if (!href) return;
   e.preventDefault();
   if (href.startsWith("#")) {
     if (a.dataset.line && mode !== "read") FMVEditor.scrollToLine(Number(a.dataset.line));

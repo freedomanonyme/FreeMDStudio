@@ -26,6 +26,7 @@ const theme = EditorView.theme({
   ".cm-content": { padding: "28px 24px 40vh", maxWidth: "var(--width)", margin: "0 auto", caretColor: "var(--accent)" },
   ".cm-line": { padding: "0" },
   ".cm-rule": { background: "linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat", color: "transparent" },
+  ".cm-plain-brackets, .cm-plain-brackets *": { color: "inherit !important", textDecoration: "none !important" },
   ".cm-task-box": { margin: "0 .5em 0 0", transform: "translateY(2px) scale(1.15)", accentColor: "var(--accent)", cursor: "pointer" },
   ".cm-task-done": { color: "var(--muted)" },
   ".cm-bullet": { color: "var(--muted)", padding: "0 .35em 0 .1em" },
@@ -80,6 +81,8 @@ class BulletWidget extends WidgetType {
   toDOM() { const s = document.createElement("span"); s.className = "cm-bullet"; s.textContent = "•"; return s; }
 }
 const hide = Decoration.replace({});
+const plainBrackets = Decoration.mark({ class: "cm-plain-brackets" });
+const isRealLink = (node) => !!(node.getChild("URL") || node.getChild("LinkLabel"));
 const quoteLine = Decoration.line({ class: "cm-quote-line" });
 const taskDoneLine = Decoration.line({ class: "cm-task-done" });
 
@@ -96,6 +99,7 @@ function livePreviewDecorations(v) {
     syntaxTree(state).iterate({ from, to, enter: (n) => {
       const name = n.name;
       if (name === "Image" || name === "FencedCode" || name === "Table" || name === "HTMLBlock") return false;
+      if (name === "Link" && !isRealLink(n.node)) { marks.push(plainBrackets.range(n.from, n.to)); return false; }
       if (isActive(n.from)) return;
       const after = state.sliceDoc(n.to, n.to + 1);
       switch (name) {
