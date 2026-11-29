@@ -17,6 +17,13 @@ document.querySelectorAll("#formatBar button").forEach((b) => {
   b.addEventListener("mousedown", (e) => e.preventDefault());   // keep the editor's selection
   b.addEventListener("click", () => FMVEditor.format(b.dataset.cmd));
 });
+// Pressed buttons (and menu checkmarks) for the formats at the cursor.
+let lastFormats = "";
+function showFormats(list) {
+  document.querySelectorAll("#formatBar button").forEach((b) => b.classList.toggle("on", list.includes(b.dataset.cmd)));
+  const key = list.slice().sort().join(",");
+  if (key !== lastFormats) { lastFormats = key; post("formats", list); }
+}
 function format(cmd) { if (mode !== "read") FMVEditor.format(cmd); }
 function setSidebar(show) { document.body.classList.toggle("noside", !show); }
 function setTheme(name) {
@@ -127,7 +134,7 @@ function ensureEditor() {
     post("edited", text);
     clearTimeout(renderTimer);
     renderTimer = setTimeout(() => { renderPreview(true); syncPreview(); }, 180);
-  }, lineNumbers, (data, ext, pos) => post("saveImage", { data, ext, pos }));
+  }, lineNumbers, (data, ext, pos) => post("saveImage", { data, ext, pos }), showFormats);
   FMVEditor.onScroll(syncPreview);
   editorReady = true;
 }

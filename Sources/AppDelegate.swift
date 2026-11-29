@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var themeItems: [NSMenuItem] = [], widthItems: [NSMenuItem] = []
     private var tocItem: NSMenuItem?, unblockItem: NSMenuItem?
     private var modeItems: [NSMenuItem] = []
+    private var formatMenuItems: [NSMenuItem] = []
 
     func broadcast(_ f: (Viewer) -> Void) { viewers.forEach(f); refreshMenuStates() }
 
@@ -180,6 +181,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lineItem?.state = Settings.lineNumbers ? .on : .off
         let mode = activeViewer?.mode
         for (i, it) in modeItems.enumerated() { it.state = ViewMode.allCases[i] == mode ? .on : .off }
+        let formats = mode == .read ? [] : (activeViewer?.activeFormats ?? [])
+        for it in formatMenuItems { it.state = formats.contains(it.representedObject as? String ?? "") ? .on : .off }
         unblockItem?.state = Unblock.isEnabled ? .on : .off
     }
 
@@ -275,6 +278,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let formatItems: [NSMenuItem] = FormatCommand.all.flatMap { c -> [NSMenuItem] in
             let it = item(c.title, #selector(Viewer.applyFormat(_:)), c.key, c.mods)
             it.representedObject = c.id
+            formatMenuItems.append(it)
             return ["bold", "bullet", "link"].contains(c.id) ? [.separator(), it] : [it]
         }
         menu(L("Format", "Format"), formatItems)

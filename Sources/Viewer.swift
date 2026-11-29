@@ -16,7 +16,8 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
     private(set) var mode: ViewMode
     private var modeControl: NSSegmentedControl?
     var onClose: ((Viewer) -> Void)?
-    private static let handlers = ["link", "edited", "saveImage"]
+    private static let handlers = ["link", "edited", "saveImage", "formats"]
+    private(set) var activeFormats: Set<String> = []
 
     var isDirty: Bool { text != savedText }
 
@@ -305,6 +306,9 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
             if let t = message.body as? String { text = t; scheduleAutosave() }
         case "link":
             if let href = message.body as? String { follow(href) }
+        case "formats":
+            activeFormats = Set(message.body as? [String] ?? [])
+            AppDelegate.shared.refreshMenuStates()
         case "saveImage":
             if let m = message.body as? [String: Any], let b64 = m["data"] as? String,
                let data = Data(base64Encoded: b64) {

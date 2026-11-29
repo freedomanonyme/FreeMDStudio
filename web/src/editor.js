@@ -2,8 +2,8 @@
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from "@codemirror/view";
 import { EditorState, Compartment } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { markdown } from "@codemirror/lang-markdown";
-import { syntaxHighlighting, defaultHighlightStyle, HighlightStyle } from "@codemirror/language";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { syntaxHighlighting, defaultHighlightStyle, HighlightStyle, syntaxTree } from "@codemirror/language";
 import { search, searchKeymap, openSearchPanel, highlightSelectionMatches } from "@codemirror/search";
 import { tags as t } from "@lezer/highlight";
 
@@ -36,7 +36,27 @@ const theme = EditorView.theme({
 
 let view = null;
 const gutter = new Compartment();
-let hooks = { saveImage: null };
+let hooks = { saveImage: null, onFormats: null };
+
+// Which formats apply at the cursor, from the Markdown syntax tree (shown as pressed buttons).
+const NODE_FORMAT = {
+  StrongEmphasis: "bold", Emphasis: "italic", Strikethrough: "strike", InlineCode: "code",
+  ATXHeading1: "h1", SetextHeading1: "h1", ATXHeading2: "h2", SetextHeading2: "h2", ATXHeading3: "h3",
+  OrderedList: "number", Task: "task", Blockquote: "quote", Link: "link", Image: "image",
+  Table: "table", FencedCode: "codeblock",
+};
+function activeFormats(state) {
+  const pos = state.selection.main.head;
+  const found = new Set();
+  for (const side of [-1, 1]) {
+    for (let node = syntaxTree(state).resolveInner(pos, side); node; node = node.parent) {
+      if (NODE_FORMAT[node.name]) found.add(NODE_FORMAT[node.name]);
+      if (node.name === "BulletList") found.add("bullet");
+    }
+  }
+  if (found.has("task")) found.delete("bullet");
+  return [...found];
+}
 
 function isURL(s) { return /^(https?:\/\/|mailto:)[^\s]+$/i.test(s.trim()); }
 
@@ -167,19 +187,23 @@ const commands = {
   rule: () => insertBlock("---"),
 };
 window.FMVEditor = {
-  create(parent, doc, onChange, showLineNumbers = false, saveImage = null) {
+  create(parent, doc, onChange, showLineNumbers = false, saveImage = null, onFormats = null) {
     hooks.saveImage = saveImage;
+    hooks.onFormats = onFormats;
     view = new EditorView({
       parent,
       state: EditorState.create({
         doc,
         extensions: [
           gutter.of(showLineNumbers ? lineNumbers() : []), history(), smartPaste, drawSelection(), highlightActiveLine(), highlightSelectionMatches(),
-          EditorView.lineWrapping, markdown(), search({ top: true }),
+          EditorView.lineWrapping, markdown({ base: markdownLanguage }), search({ top: true }),
           syntaxHighlighting(mdStyle), syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
           theme,
-          EditorView.updateListener.of((u) => { if (u.docChanged) onChange(u.state.doc.toString()); }),
+          EditorView.updateListener.of((u) => {
+            if (u.docChanged) onChange(u.state.doc.toString());
+            if ((u.docChanged || u.selectionSet) && hooks.onFormats) hooks.onFormats(activeFormats(u.state));
+          }),
         ],
       }),
     });
