@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNavigationDelegate, NSToolbarDelegate {
     private(set) var url: URL?
     let window: NSWindow
-    let web: WKWebView
+    let web: ZoomWebView
     private var text = ""
     private var savedText = ""
     private var lastModified: Date?
@@ -25,7 +25,7 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
         self.url = url?.standardizedFileURL
         self.mode = mode
         let config = WKWebViewConfiguration()
-        web = WKWebView(frame: .zero, configuration: config)
+        web = ZoomWebView(frame: .zero, configuration: config)
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1100, height: 800),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
@@ -161,8 +161,8 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
     @objc func find(_ s: Any?) { web.evaluateJavaScript("openFind()") }
     @objc func findNext(_ s: Any?) { web.evaluateJavaScript("findNext(1)") }
     @objc func findPrevious(_ s: Any?) { web.evaluateJavaScript("findNext(-1)") }
-    @objc func zoomIn(_ s: Any?) { web.pageZoom = min(web.pageZoom + 0.1, 3) }
-    @objc func zoomOut(_ s: Any?) { web.pageZoom = max(web.pageZoom - 0.1, 0.5) }
+    @objc func zoomIn(_ s: Any?) { web.zoom(by: 0.1) }
+    @objc func zoomOut(_ s: Any?) { web.zoom(by: -0.1) }
     @objc func zoomReset(_ s: Any?) { web.pageZoom = 1 }
 
     @objc func printDocument(_ sender: Any?) {
@@ -312,7 +312,7 @@ final class Viewer: NSObject, NSWindowDelegate, WKScriptMessageHandler, WKNaviga
                 web.evaluateJavaScript("editAt(\(line))")
             }
         case "testResults":
-            Tests.finish(js: message.body as? [[String: Any]] ?? [])
+            Tests.finish(js: message.body as? [[String: Any]] ?? [], viewer: self)
         case "formats":
             activeFormats = Set(message.body as? [String] ?? [])
             AppDelegate.shared.refreshMenuStates()
