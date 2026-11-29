@@ -21,6 +21,7 @@ Good Markdown apps cost money, and free ones show ads. FreeMDStudio reads and ed
 - GitHub **alerts** (`> [!NOTE]`, `> [!WARNING]`…), **footnotes**, tables, task lists.
 - **Table of contents** that follows you as you read (⌃⌘S). Word count and reading time.
 - **Find** (⌘F), with every match highlighted.
+- **Text size**: ⌘+ and ⌘−, or hold Control (or Command) and turn the mouse wheel, like in Word; pinch on a trackpad.
 - **Wiki links** — `[[page]]` opens `page.md` from the same folder tree (Obsidian-style notes).
 - **Live reload** — the page updates as soon as another app, or an AI assistant, changes the file.
 
@@ -36,6 +37,7 @@ Good Markdown apps cost money, and free ones show ads. FreeMDStudio reads and ed
 - Side by Side keeps the preview on the paragraph you're editing.
 - **Autosave**, like Notes. New documents (⌘N), Save As, Open Recent.
 - Tick a checkbox in the preview and the file is updated.
+- Text in square brackets that is not a link, such as `[Slide 2]`, stays plain text.
 
 **Share**
 - Print or **export to PDF** (⌘P), diagrams included. **Export to HTML** (⇧⌘E).
@@ -65,6 +67,8 @@ scripts/make-dmg.sh   # runs the tests, then dist/FreeMDStudio-<version>.dmg
 ## Privacy
 
 FreeMDStudio connects to the internet only when you choose **Check for Updates…** (it asks GitHub for the latest release). It reads the files you open and writes only the files you edit.
+
+If you turn on **Avoid “Apple Could Not Verify…” on .md Files** (offered at first launch), a small background helper removes the macOS download flag from `.md` and `.markdown` files in Downloads, Documents and Desktop, so they open without a warning. It touches nothing else and can be turned off from the FreeMDStudio menu.
 
 ## Credits
 
