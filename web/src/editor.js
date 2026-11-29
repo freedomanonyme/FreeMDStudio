@@ -1,5 +1,5 @@
 // Source editor for FreeMDStudio, built on CodeMirror 6.
-import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from "@codemirror/view";
+import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection, Decoration, ViewPlugin } from "@codemirror/view";
 import { EditorState, Compartment } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
@@ -25,6 +25,9 @@ const theme = EditorView.theme({
   ".cm-scroller": { fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif", lineHeight: "1.7" },
   ".cm-content": { padding: "28px 24px 40vh", maxWidth: "var(--width)", margin: "0 auto", caretColor: "var(--accent)" },
   ".cm-line": { padding: "0" },
+  ".cm-rule": { background: "linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat", color: "transparent" },
+  ".cm-rule span": { color: "transparent !important" },
+  ".cm-rule.cm-activeLine span": { color: "var(--muted) !important" },
   ".cm-gutters": { backgroundColor: "var(--bg)", color: "var(--muted)", border: "none" },
   ".cm-activeLine": { backgroundColor: "var(--active-line)" },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": { backgroundColor: "var(--selection) !important" },
@@ -35,8 +38,25 @@ const theme = EditorView.theme({
 });
 
 let view = null;
+
+// Draw horizontal rules ("---") as a real line in the editor, like in the preview.
+const ruleLine = Decoration.line({ class: "cm-rule" });
+function ruleDecorations(v) {
+  const marks = [];
+  for (const { from, to } of v.visibleRanges) {
+    syntaxTree(v.state).iterate({ from, to, enter: (n) => {
+      if (n.name === "HorizontalRule") marks.push(ruleLine.range(v.state.doc.lineAt(n.from).from));
+    } });
+  }
+  return Decoration.set(marks, true);
+}
+const rules = ViewPlugin.fromClass(class {
+  constructor(v) { this.decorations = ruleDecorations(v); }
+  update(u) { if (u.docChanged || u.viewportChanged) this.decorations = ruleDecorations(u.view); }
+}, { decorations: (p) => p.decorations });
+
 const gutter = new Compartment();
-let hooks = { saveImage: null, onFormats: null };
+let hooks = { saveImage: null, onFormats: null, onCursor: null };
 
 // Which formats apply at the cursor, from the Markdown syntax tree (shown as pressed buttons).
 const NODE_FORMAT = {
@@ -199,21 +219,23 @@ const commands = {
   _test: () => null,
 };
 window.FMVEditor = {
-  create(parent, doc, onChange, showLineNumbers = false, saveImage = null, onFormats = null) {
+  create(parent, doc, onChange, showLineNumbers = false, saveImage = null, onFormats = null, onCursor = null) {
     hooks.saveImage = saveImage;
     hooks.onFormats = onFormats;
+    hooks.onCursor = onCursor;
     view = new EditorView({
       parent,
       state: EditorState.create({
         doc,
         extensions: [
-          gutter.of(showLineNumbers ? lineNumbers() : []), history(), smartPaste, drawSelection(), highlightActiveLine(), highlightSelectionMatches(),
+          gutter.of(showLineNumbers ? lineNumbers() : []), history(), smartPaste, rules, drawSelection(), highlightActiveLine(), highlightSelectionMatches(),
           EditorView.lineWrapping, markdown({ base: markdownLanguage }), search({ top: true }),
           syntaxHighlighting(mdStyle), syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
           keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
           theme,
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onChange(u.state.doc.toString());
+            if ((u.docChanged || u.selectionSet) && hooks.onCursor) hooks.onCursor(u.state.doc.lineAt(u.state.selection.main.head).number);
             if ((u.docChanged || u.selectionSet) && hooks.onFormats) hooks.onFormats(activeFormats(u.state));
           }),
         ],

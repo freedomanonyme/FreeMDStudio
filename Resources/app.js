@@ -137,7 +137,7 @@ function ensureEditor() {
     post("edited", text);
     clearTimeout(renderTimer);
     renderTimer = setTimeout(() => { renderPreview(true); syncPreview(); }, 180);
-  }, lineNumbers, (data, ext, pos) => post("saveImage", { data, ext, pos }), showFormats);
+  }, lineNumbers, (data, ext, pos) => post("saveImage", { data, ext, pos }), showFormats, highlightSectionAt);
   FMVEditor.onScroll(syncPreview);
   editorReady = true;
 }
@@ -184,7 +184,17 @@ function toggleTask(index) {
 }
 
 // ---- Table of contents highlight ----
+// While editing, the highlighted entry is the section that contains the cursor.
+function highlightSectionAt(line) {
+  if (mode === "read") return;
+  const links = [...side.querySelectorAll("a")];
+  let current = null;
+  for (const a of links) if (a.dataset.line && Number(a.dataset.line) <= line) current = a;
+  links.forEach((a) => a.classList.toggle("active", a === current));
+  if (current) current.scrollIntoView({ block: "nearest" });
+}
 function spy() {
+  if (mode !== "read") return;
   const links = [...side.querySelectorAll("a")];
   let current = null;
   const top = preview.getBoundingClientRect().top;
