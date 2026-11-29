@@ -157,7 +157,8 @@ function activeFormats(state) {
   const found = new Set();
   for (const side of [-1, 1]) {
     for (let node = syntaxTree(state).resolveInner(pos, side); node; node = node.parent) {
-      if (NODE_FORMAT[node.name]) found.add(NODE_FORMAT[node.name]);
+      // "[Diapo 2]" with no address is plain text, not a link.
+      if (NODE_FORMAT[node.name] && !(node.name === "Link" && !isRealLink(node))) found.add(NODE_FORMAT[node.name]);
       if (node.name === "BulletList") found.add("bullet");
       if (node.name === "ListItem" && node.getChild("Task")) found.add("task");
       if (node.name === "HorizontalRule") found.add("rule");

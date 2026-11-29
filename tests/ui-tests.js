@@ -76,6 +76,12 @@
       await load(doc); const f = FMVEditor.formatsAt(at); return f.includes(expect) ? true : `obtenu ${f}`;
     });
   }
+  await test("« [Diapo 2] » sans adresse n'allume pas Lien", async () => {
+    await load("voir [Diapo 2] et [Diapo 15]"); const f = FMVEditor.formatsAt(8); return f.includes("link") ? `obtenu ${f}` : true;
+  });
+  await test("un vrai lien allume Lien", async () => {
+    await load("voir [site](https://x.org)"); const f = FMVEditor.formatsAt(7); return f.includes("link") ? true : `obtenu ${f}`;
+  });
   await test("une case n'allume pas Puce", async () => {
     await load("- [ ] x"); const f = FMVEditor.formatsAt(0); return f.includes("bullet") ? `obtenu ${f}` : true;
   });
