@@ -29,6 +29,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func newDocument(_ sender: Any?) { add(Viewer(url: nil, mode: .split)) }
 
+    /// Files open right now, so an update can reopen them.
+    var openFiles: [URL] { viewers.compactMap(\.url) }
+
     var activeViewer: Viewer? { NSApp.keyWindow?.delegate as? Viewer }
 
     func application(_ app: NSApplication, open urls: [URL]) {
@@ -46,14 +49,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return
         }
         Unblock.repairIfMoved()
-        // Development: FMV_TEST_UPDATE_DMG=path installs that .dmg over this copy, as an update would.
-        if let dmg = ProcessInfo.processInfo.environment["FMV_TEST_UPDATE_DMG"] {
-            Updater.replace(with: URL(fileURLWithPath: dmg)); return
-        }
         NSApp.activate(ignoringOtherApps: true)
         for arg in CommandLine.arguments.dropFirst() where !arg.hasPrefix("-") && FileManager.default.fileExists(atPath: arg) {
             openedAtLaunch = true
             open(URL(fileURLWithPath: arg))
+        }
+        // Development: FMV_TEST_UPDATE_DMG=path installs that .dmg over this copy, as an update would.
+        if let dmg = ProcessInfo.processInfo.environment["FMV_TEST_UPDATE_DMG"] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { Updater.replace(with: URL(fileURLWithPath: dmg)) }
+            return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in
             if !openedAtLaunch && viewers.isEmpty { welcome() }

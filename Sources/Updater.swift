@@ -91,6 +91,8 @@ enum Updater {
     static func replace(with dmg: URL) {
         let app = Bundle.main.bundlePath
         let pid = ProcessInfo.processInfo.processIdentifier
+        // Reopen the documents that were open (or the welcome window if none).
+        let files = AppDelegate.shared.openFiles.map { " '" + $0.path.replacingOccurrences(of: "'", with: "'\\''") + "'" }.joined()
         let agent = Unblock.isEnabled ? "launchctl kickstart -k gui/$(id -u)/\(Unblock.label) >/dev/null 2>&1" : ":"
         let script = """
         set -e
@@ -102,7 +104,7 @@ enum Updater {
         hdiutil detach -quiet "$MNT"
         rm -rf '\(app).old' '\(dmg.path)'
         \(agent)
-        open '\(app)'
+        open -a '\(app)'\(files)
         """
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
