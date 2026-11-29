@@ -72,9 +72,10 @@ function renderPreview(keepScroll) {
   const offset = source.slice(0, source.length - body.length).split("\n").length - 1;
   doc.innerHTML = FMVRender.toHTML(wikiLinks(body));
   blockStarts = FMVRender.blockLines(body).map((n) => n + offset);
-  doc.querySelectorAll('li > input[type="checkbox"]').forEach((box, i) => {
+  // Task boxes sit directly in the <li>, or inside its first <p> when the list has blank lines between items.
+  doc.querySelectorAll('li > input[type="checkbox"], li > p:first-child > input[type="checkbox"]:first-child').forEach((box, i) => {
     box.disabled = false;
-    const li = box.parentElement;
+    const li = box.closest("li");
     li.classList.add("task");
     if (box.checked) li.classList.add("done");
     box.addEventListener("change", () => toggleTask(i));
